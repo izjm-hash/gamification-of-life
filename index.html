@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quest Life</title>
+<meta name="theme-color" content="#12181C">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#12181C; --panel:#1B232B; --panelAlt:#212B34; --parchment:#E7DEC7;
+    --gold:#C9A227; --goldSoft:#E0BE5A; --text:#EDE7D6; --ink:#1B232B; --muted:#93A0A8;
+    --danger:#A6544B; --health:#5C8A63; --mind:#3E7691; --focus:#C9A227; --social:#8B5E8F; --finance:#B9803E;
+    --creativity:#C2679A; --discipline:#7C8A45;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+  #app{max-width:460px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#12181C 0%,#0E1418 100%);}
+  .display{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;}
+  .mono{font-family:"SFMono-Regular",Menlo,Consolas,monospace;}
+  .muted{color:var(--muted);}
+  .gold{color:var(--gold);}
+  button{cursor:pointer;font-family:inherit;}
+  input{font-family:inherit;}
+  .header{padding:18px 16px 14px;background:linear-gradient(180deg,#1E2833 0%,#161E26 100%);border-bottom:1px solid rgba(201,162,39,.25);position:sticky;top:0;z-index:5;}
+  .row{display:flex;align-items:center;gap:10px;}
+  .avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle at 30% 30%,#2A3743,#1A222B);border:1px solid rgba(201,162,39,.4);box-shadow:0 0 14px rgba(201,162,39,.15) inset;}
+  .name-btn{background:none;border:none;color:var(--text);display:flex;align-items:center;gap:6px;font-size:17px;padding:0;}
+  .langbtn{background:none;border:1px solid rgba(201,162,39,.4);color:var(--gold);border-radius:99px;padding:4px 9px;font-size:10px;display:flex;align-items:center;gap:4px;}
+  .bar{background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;height:7px;}
+  .bar-fill{height:100%;border-radius:99px;transition:width .4s ease;}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--panel);border-bottom:1px solid rgba(201,162,39,.15);scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab-chip{flex:0 0 auto;padding:6px 12px;border-radius:99px;font-size:11px;border:1px solid rgba(201,162,39,.3);background:transparent;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:5px;}
+  .tab-chip.active{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:600;}
+  .content{flex:1;overflow-y:auto;padding:16px;padding-bottom:36px;}
+  .card{background:var(--panel);border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid rgba(255,255,255,.04);}
+  .card-title{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;}
+  .stat-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .btn{border:none;border-radius:10px;padding:9px 14px;font-size:13px;}
+  .btn-gold{background:linear-gradient(180deg,var(--goldSoft),var(--gold));color:var(--ink);font-weight:600;}
+  .btn-outline{background:transparent;border:1px solid var(--gold);color:var(--gold);}
+  .btn-ghost{background:transparent;border:1px solid var(--muted);color:var(--muted);}
+  .btn-danger{background:transparent;border:1px solid var(--danger);color:var(--danger);}
+  .btn-block{width:100%;}
+  .btn[disabled]{opacity:.4;}
+  .btn-sm{padding:6px 10px;font-size:11px;border-radius:8px;}
+  .chip{padding:5px 11px;border-radius:99px;font-size:11px;border:1px solid var(--gold);color:var(--gold);background:transparent;}
+  .chip.active{background:var(--gold);color:var(--ink);}
+  .quest-note{background:var(--parchment);color:var(--ink);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 3px 8px rgba(0,0,0,.35);}
+  .quest-note .meta{font-size:10px;font-family:"SFMono-Regular",monospace;color:#5A5142;display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap;}
+  .check-circle{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-width:2px;border-style:solid;background:transparent;}
+  .toast{margin:10px 16px 0;padding:9px 12px;border-radius:10px;background:var(--goldSoft);color:var(--ink);font-size:13px;font-family:"SFMono-Regular",monospace;animation:fadein .2s ease;}
+  .warn-banner{margin:10px 16px 0;padding:9px 12px;border-radius:10px;background:rgba(166,84,75,.18);color:#E8B8B2;font-size:11.5px;border:1px solid rgba(166,84,75,.4);}
+  @keyframes fadein{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+  input[type=text],input[type=number]{background:transparent;border:none;border-bottom:1px solid var(--gold);outline:none;color:var(--text);width:100%;padding:5px 0;font-size:14px;}
+  input[type=range]{width:100%;accent-color:var(--gold);}
+  .slider-row{margin-bottom:10px;}
+  .slider-head{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;}
+  .slider-val{font-family:"SFMono-Regular",monospace;color:var(--gold);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .achv{border-radius:14px;padding:12px;text-align:center;border:1px solid rgba(255,255,255,.06);}
+  .achv.unlocked{border-color:var(--gold);background:var(--panelAlt);}
+  .achv .emoji{font-size:22px;filter:grayscale(1);opacity:.5;}
+  .achv.unlocked .emoji{filter:none;opacity:1;}
+  .chest{border-radius:16px;padding:16px;text-align:center;background:var(--panel);border:1px solid rgba(255,255,255,.06);position:relative;overflow:hidden;}
+  .chest.common{border-color:rgba(154,165,172,.4);}
+  .chest.rare{border-color:rgba(78,143,203,.5);box-shadow:0 0 18px rgba(78,143,203,.12);}
+  .chest.legendary{border-color:rgba(201,162,39,.6);box-shadow:0 0 22px rgba(201,162,39,.18);}
+  .chest .icon{font-size:38px;transition:transform .15s ease;}
+  .chest.shaking .icon{animation:shake .5s ease;}
+  @keyframes shake{0%,100%{transform:rotate(0);}20%{transform:rotate(-8deg);}40%{transform:rotate(8deg);}60%{transform:rotate(-6deg);}80%{transform:rotate(6deg);}}
+  .loot-reveal{margin-top:10px;padding:10px;border-radius:10px;font-size:12.5px;animation:fadein .3s ease;}
+  .loot-reveal.common{background:rgba(154,165,172,.12);color:#C7CFD3;}
+  .loot-reveal.rare{background:rgba(78,143,203,.15);color:#9AC4EA;}
+  .loot-reveal.legendary{background:rgba(201,162,39,.18);color:#F0D585;}
+  .boss-card{background:linear-gradient(160deg,#241820,#1B232B);border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid rgba(166,84,75,.35);}
+  .boss-hp{background:rgba(255,255,255,.08);border-radius:99px;height:10px;overflow:hidden;margin:8px 0;}
+  .boss-hp-fill{height:100%;background:linear-gradient(90deg,#7C2E28,#C9524A);transition:width .4s ease;}
+  .status-btn{flex:1;padding:10px 6px;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,.1);background:var(--panelAlt);}
+  .status-btn.active{border-color:var(--gold);background:rgba(201,162,39,.12);}
+  .expand-head{width:100%;background:none;border:none;text-align:left;padding:0;color:inherit;cursor:pointer;}
+  .breath-circle{width:90px;height:90px;border-radius:50%;margin:6px auto;transform:scale(.55);transition:transform 1s ease-in-out;background:radial-gradient(circle,var(--mind),#1B232B);}
+  .levelup-overlay{position:fixed;inset:0;background:rgba(10,14,17,.82);display:flex;align-items:center;justify-content:center;z-index:50;animation:fadein .2s ease;}
+  .levelup-card{text-align:center;padding:30px 40px;border-radius:20px;background:linear-gradient(160deg,#2A2110,#1B232B);border:1px solid var(--gold);box-shadow:0 0 40px rgba(201,162,39,.35);animation:levelpop .5s cubic-bezier(.34,1.56,.64,1);}
+  .levelup-burst{font-size:28px;margin-bottom:6px;}
+  .levelup-title{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-size:19px;color:var(--gold);letter-spacing:.06em;}
+  .levelup-num{font-family:"SFMono-Regular",Menlo,Consolas,monospace;font-size:54px;color:var(--goldSoft);font-weight:700;margin-top:4px;text-shadow:0 0 20px rgba(224,190,90,.6);}
+  @keyframes levelpop{0%{transform:scale(.6);opacity:0;}60%{transform:scale(1.08);opacity:1;}100%{transform:scale(1);}}
+  svg text{fill:var(--text);font-size:10px;}
+  ::-webkit-scrollbar{width:0;height:0;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ============ i18n / UI STRINGS ============ */
+const L = (o,lang)=> o[lang];
+const UI = {
+  levelWord:{en:"Level",ru:"Уровень"}, wayfarer:{en:"wayfarer",ru:"путник"}, bestStreak:{en:"best streak",ru:"лучшая серия"},
+  xpLabel:{en:"XP",ru:"Опыт"}, sparksLabel:{en:"Sparks",ru:"Искры"}, compass:{en:"Compass",ru:"Компас"},
+  takeTest:{en:"Take level test",ru:"Пройти тест на уровень"}, retakeTest:{en:"Retake level test",ru:"Пройти тест заново"},
+  seeMyLevel:{en:"See my level",ru:"Узнать уровень"}, noQuests:{en:"No quests here yet — add one below.",ru:"Здесь пока нет квестов — добавьте ниже."},
+  questPlaceholder:{en:"Name your quest…",ru:"Название квеста…"}, addQuest:{en:"Add quest",ru:"Добавить квест"}, cancel:{en:"Cancel",ru:"Отмена"},
+  addOwnQuest:{en:"Add your own quest",ru:"Добавить свой квест"}, repsToFinish:{en:"Reps to finish:",ru:"Повторений до завершения:"},
+  logIntro:{en:"Log anything that isn't in your quest list. Pick a stat and effort — XP is graded instantly.",ru:"Запишите то, чего нет в списке квестов. Выберите характеристику и усилие — опыт начислится сразу."},
+  logPlaceholder:{en:"What did you do?",ru:"Что вы сделали?"}, logIt:{en:"Log it",ru:"Записать"}, nothingLogged:{en:"Nothing logged yet.",ru:"Пока ничего не записано."},
+  demoModeNote:{en:"Demo mode: connecting simulates a synced app and adds a matching quest. Real syncing needs a native app with secure sign-in per service.",ru:"Демо-режим: подключение имитирует синхронизацию и добавляет подходящий квест. Настоящая синхронизация потребует нативного приложения с входом в каждый сервис."},
+  connect:{en:"Connect",ru:"Подключить"}, connectedWord:{en:"Connected",ru:"Подключено"},
+  resetAll:{en:"Reset all progress",ru:"Сбросить весь прогресс"}, tapAgainReset:{en:"Tap again to confirm reset",ru:"Нажмите ещё раз для подтверждения"},
+  achievementUnlocked:{en:"Achievement unlocked:",ru:"Новое достижение:"}, questAppeared:{en:"a new quest appeared",ru:"появился новый квест"},
+  alreadyReflects:{en:"Your logged progress already reflects this level",ru:"Ваш текущий прогресс уже выше этого уровня"},
+  progressReset:{en:"Progress reset",ru:"Прогресс сброшен"},
+  train:{en:"Train — Body",ru:"Тренировка — Тело"}, trainMind:{en:"Train — Mind",ru:"Тренировка — Разум"}, trainBreath:{en:"Train — Breathing",ru:"Тренировка — Дыхание"},
+  logExercise:{en:"Log",ru:"Записать"}, condition:{en:"How are you feeling?",ru:"Как вы себя чувствуете?"},
+  conditionNote:{en:"Note (optional)",ru:"Заметка (необязательно)"}, saveStatus:{en:"Save status",ru:"Сохранить статус"},
+  conditionActiveNote:{en:"While this status is active, missed daily Health quests won't break your streak.",ru:"Пока этот статус активен, пропуски ежедневных квестов Здоровья не сбрасывают серию."},
+  conditionHistory:{en:"History",ru:"История"}, recoveryTips:{en:"Gentle reminders: rest, hydrate, and follow any care your doctor gave you.",ru:"Мягкие напоминания: отдыхайте, пейте воду и следуйте рекомендациям врача, если они есть."},
+  conditionSaved:{en:"Status saved",ru:"Статус сохранён"},
+  bosses:{en:"Bosses",ru:"Боссы"}, addBoss:{en:"Face a new boss",ru:"Бросить вызов новому боссу"},
+  chooseBoss:{en:"Choose your boss",ru:"Выберите босса"}, customBossName:{en:"Name your own boss…",ru:"Назовите своего босса…"},
+  difficulty:{en:"Difficulty",ru:"Сложность"}, startBattle:{en:"Start battle",ru:"Начать битву"},
+  logWin:{en:"I resisted — log a win",ru:"Я справился — записать победу"}, defeated:{en:"Defeated!",ru:"Побеждён!"},
+  noBosses:{en:"No active bosses. Every habit you're fighting can become one.",ru:"Активных боссов нет. Любая привычка, с которой вы боретесь, может стать боссом."},
+  loot:{en:"Loot Chests",ru:"Сундуки с лутом"}, openChest:{en:"Open",ru:"Открыть"}, notEnough:{en:"Not enough sparks",ru:"Недостаточно искр"},
+  lootHistory:{en:"Recent loot",ru:"Недавний лут"}, yourTitles:{en:"Titles",ru:"Титулы"}, yourAvatars:{en:"Avatars",ru:"Аватары"},
+  noneYet:{en:"None yet",ru:"Пока нет"}, chests:{en:"Chests",ru:"Сундуки"}, shop:{en:"Reward Shop",ru:"Магазин наград"}, catalog:{en:"Catalog",ru:"Каталог"},
+  claim:{en:"Claim",ru:"Забрать"}, addReward:{en:"Add your own reward",ru:"Добавить свою награду"},
+  rewardPlaceholder:{en:"What's the reward?",ru:"Что за награда?"}, costSparks:{en:"Cost in sparks",ru:"Цена в искрах"},
+  claimedHistory:{en:"Claimed",ru:"Забрано"},
+  penaltiesIntro:{en:"When you slip up, assign yourself one of these — or your own.",ru:"Когда что-то не получилось — назначьте себе один из штрафов или свой вариант."},
+  assignRandom:{en:"Assign a random penalty",ru:"Назначить случайный штраф"}, addPenalty:{en:"Add your own penalty",ru:"Добавить свой штраф"},
+  penaltyPlaceholder:{en:"Describe the penalty…",ru:"Опишите штраф…"}, markDone:{en:"Done",ru:"Отработано"},
+  noPenalties:{en:"No active penalties. Good discipline!",ru:"Активных штрафов нет. Отличная дисциплина!"},
+  penaltyHistory:{en:"Completed penalties",ru:"Отработанные штрафы"},
+  financeGoal:{en:"Savings goal",ru:"Финансовая цель"}, setTarget:{en:"Set target",ru:"Задать цель"},
+  saved:{en:"Saved",ru:"Накоплено"}, addContribution:{en:"Add contribution",ru:"Добавить взнос"},
+  contributionPlaceholder:{en:"Amount",ru:"Сумма"}, contributions:{en:"Contributions",ru:"Взносы"},
+  noTarget:{en:"Set a target amount above to start tracking.",ru:"Задайте целевую сумму выше, чтобы начать отслеживание."},
+  today:{en:"Today",ru:"Сегодня"}, thisMonth:{en:"This month",ru:"В этом месяце"}, thisYear:{en:"This year",ru:"В этом году"},
+  allTime:{en:"All time",ru:"Всего"}, last7:{en:"Last 7 days",ru:"Последние 7 дней"}, goalsOverview:{en:"Long-term goals",ru:"Долгосрочные цели"},
+  trackByCount:{en:"Track by count/time",ru:"Считать по количеству/времени"}, targetNumber:{en:"Target number",ru:"Цель (число)"},
+  unitPlaceholder:{en:"Unit (glasses, min…)",ru:"Единицы (стаканы, мин…)"}, save:{en:"Save",ru:"Сохранить"},
+  startTimer:{en:"Start timer",ru:"Запустить таймер"}, stopTimer:{en:"Stop",ru:"Остановить"}, minutesShort:{en:"min",ru:"мин"},
+  guidedTimer:{en:"Start guided timer",ru:"Запустить таймер"}, setDurationFirst:{en:"Set a duration first",ru:"Сначала задайте длительность"},
+  storageBlocked:{en:"⚠ Browser storage seems blocked here, so progress may not save between visits. Host this file on your own domain (e.g. Netlify) for saving to work.",ru:"⚠ Похоже, браузер блокирует сохранение здесь, и прогресс может не сохраняться между визитами. Разместите файл на своём домене (например, Netlify), чтобы сохранение работало."},
+  tabs:{overview:{en:"Overview",ru:"Главная"},train:{en:"Train",ru:"Трен-ка"},quests:{en:"Quests",ru:"Квесты"},log:{en:"Log",ru:"Журнал"},
+    condition:{en:"Condition",ru:"Состояние"},bosses:{en:"Bosses",ru:"Боссы"},loot:{en:"Loot",ru:"Лут"},penalties:{en:"Penalties",ru:"Штрафы"},
+    finance:{en:"Finance",ru:"Финансы"},progress:{en:"Progress",ru:"Прогресс"},achievements:{en:"Badges",ru:"Награды"},connections:{en:"Links",ru:"Связи"}},
+};
+
+/* ============ STATS ============ */
+const STAT_META = {
+  health:{label:{en:"Health",ru:"Здоровье"},color:"var(--health)",emoji:"❤️"},
+  mind:{label:{en:"Mind",ru:"Разум"},color:"var(--mind)",emoji:"🧠"},
+  focus:{label:{en:"Focus",ru:"Фокус"},color:"var(--focus)",emoji:"🎯"},
+  social:{label:{en:"Social",ru:"Общение"},color:"var(--social)",emoji:"🤝"},
+  finance:{label:{en:"Finance",ru:"Финансы"},color:"var(--finance)",emoji:"💰"},
+  creativity:{label:{en:"Creativity",ru:"Творчество"},color:"var(--creativity)",emoji:"🎨"},
+  discipline:{label:{en:"Discipline",ru:"Дисциплина"},color:"var(--discipline)",emoji:"🛡️"},
+};
+
+/* granular sub-skills that level up automatically from specific logged exercises */
+const SUB_STATS = {
+  strength:{parent:"health",emoji:"💪",label:{en:"Strength",ru:"Сила"},sources:["pushups","squats"]},
+  flexibility:{parent:"health",emoji:"🤸",label:{en:"Flexibility",ru:"Гибкость"},sources:["yoga"]},
+  endurance:{parent:"health",emoji:"🏃",label:{en:"Endurance",ru:"Выносливость"},sources:["running","steps","plank"]},
+  criticalThinking:{parent:"mind",emoji:"🧩",label:{en:"Critical Thinking",ru:"Критическое мышление"},sources:["puzzle"]},
+  memory:{parent:"mind",emoji:"🗂️",label:{en:"Memory",ru:"Память"},sources:["learning","reading"]},
+  calm:{parent:"mind",emoji:"🌬️",label:{en:"Calm",ru:"Спокойствие"},sources:["box","b478","diaphragm"]},
+};
+function grantSubStats(state,exKey,xp){
+  let subStats = state.subStats || {};
+  let changed=false;
+  Object.entries(SUB_STATS).forEach(([key,meta])=>{
+    if(meta.sources.includes(exKey)){
+      const cur = subStats[key] ? subStats[key].xp : 0;
+      subStats = {...subStats, [key]:{xp:Math.max(0,cur+xp)}};
+      changed=true;
+    }
+  });
+  return changed ? {...state,subStats} : state;
+}
+
+const EFFORT_TIERS = [
+  {key:"light",xp:5,label:{en:"Light",ru:"Лёгкое"}},
+  {key:"medium",xp:12,label:{en:"Medium",ru:"Среднее"}},
+  {key:"intense",xp:22,label:{en:"Intense",ru:"Интенсивное"}},
+  {key:"epic",xp:38,label:{en:"Epic",ru:"Эпичное"}},
+  {key:"extreme",xp:60,label:{en:"Extreme",ru:"Экстремальное"}},
+];
+
+const TERM_META = {
+  short:{label:{en:"Daily",ru:"Ежедневно"},hint:{en:"resets every day",ru:"обновляется каждый день"}},
+  mid:{label:{en:"Weekly",ru:"Еженедельно"},hint:{en:"resets every week",ru:"обновляется раз в неделю"}},
+  long:{label:{en:"Goals",ru:"Цели"},hint:{en:"long-term, tracked by reps",ru:"долгосрочные, считаются по повторениям"}},
+};
+
+const DEFAULT_QUESTS = [
+  {id:"q_water",statKey:"health",xpReward:8,term:"short",progressGoal:{target:8,unit:{en:"glasses",ru:"стаканов"}},periodProgress:0},
+  {id:"q_walk",statKey:"health",xpReward:10,term:"short",progressGoal:{target:20,unit:{en:"min",ru:"мин"}},periodProgress:0},
+  {id:"q_read",statKey:"mind",xpReward:10,term:"short"},{id:"q_plan",statKey:"focus",xpReward:8,term:"short"},
+  {id:"q_reach",statKey:"social",xpReward:8,term:"short"},{id:"q_track",statKey:"finance",xpReward:6,term:"short"},
+  {id:"q_create",statKey:"creativity",xpReward:8,term:"short"},{id:"q_resist",statKey:"discipline",xpReward:8,term:"short"},
+  {id:"m_meal_prep",statKey:"health",xpReward:20,term:"mid"},{id:"m_learn",statKey:"mind",xpReward:20,term:"mid"},
+  {id:"m_declutter",statKey:"focus",xpReward:15,term:"mid"},{id:"m_social",statKey:"social",xpReward:15,term:"mid"},
+  {id:"m_budget",statKey:"finance",xpReward:15,term:"mid"},{id:"m_creative_project",statKey:"creativity",xpReward:20,term:"mid"},
+  {id:"m_discipline_review",statKey:"discipline",xpReward:15,term:"mid"},
+  {id:"l_5k",statKey:"health",xpReward:20,term:"long",target:12,progress:0,completed:false},
+  {id:"l_books",statKey:"mind",xpReward:20,term:"long",target:12,progress:0,completed:false},
+  {id:"l_skill",statKey:"focus",xpReward:20,term:"long",target:12,progress:0,completed:false},
+  {id:"l_network",statKey:"social",xpReward:20,term:"long",target:12,progress:0,completed:false},
+  {id:"l_savings",statKey:"finance",xpReward:20,term:"long",target:12,progress:0,completed:false},
+  {id:"l_creative",statKey:"creativity",xpReward:20,term:"long",target:12,progress:0,completed:false},
+  {id:"l_discipline",statKey:"discipline",xpReward:20,term:"long",target:12,progress:0,completed:false},
+];
+const QUEST_TITLES = {
+  q_water:{en:"Drink 8 glasses of water",ru:"Выпить 8 стаканов воды"}, q_walk:{en:"Take a 20-minute walk",ru:"Прогуляться 20 минут"},
+  q_read:{en:"Read for 15 minutes",ru:"Почитать 15 минут"}, q_plan:{en:"Plan tomorrow before bed",ru:"Спланировать завтрашний день перед сном"},
+  q_reach:{en:"Message someone you care about",ru:"Написать близкому человеку"}, q_track:{en:"Log today's spending",ru:"Записать сегодняшние траты"},
+  q_create:{en:"Spend 15 minutes on a creative hobby",ru:"Уделить 15 минут творческому хобби"}, q_resist:{en:"Finish one task without giving in to distraction",ru:"Довести одно дело до конца без отвлечений"},
+  m_meal_prep:{en:"Prep meals for the week",ru:"Приготовить еду на неделю"}, m_learn:{en:"Finish a course module or book chapter",ru:"Пройти модуль курса или главу книги"},
+  m_declutter:{en:"Declutter one area of your space",ru:"Разобрать один участок пространства"}, m_social:{en:"Plan time with friends or family",ru:"Запланировать встречу с друзьями или семьёй"},
+  m_budget:{en:"Review this week's budget",ru:"Проверить бюджет за неделю"}, m_creative_project:{en:"Make progress on a personal creative project",ru:"Продвинуться в личном творческом проекте"},
+  m_discipline_review:{en:"Review a habit you're building and adjust it",ru:"Пересмотреть формируемую привычку и скорректировать её"},
+  l_5k:{en:"Train toward running a 5K",ru:"Готовиться к забегу на 5 км"},
+  l_books:{en:"Read 12 books this year",ru:"Прочитать 12 книг за год"}, l_skill:{en:"Master a new skill",ru:"Освоить новый навык"},
+  l_network:{en:"Build meaningful new connections",ru:"Завести значимые новые знакомства"}, l_savings:{en:"Reach a savings goal",ru:"Накопить нужную сумму"},
+  l_creative:{en:"Complete a creative project",ru:"Завершить творческий проект"}, l_discipline:{en:"Build a consistent daily discipline streak",ru:"Выстроить стабильную серию дисциплины"},
+  int_googleFit:{en:"Walk 8,000 steps",ru:"Пройти 8000 шагов"}, int_appleHealth:{en:"Close your Activity rings",ru:"Закрыть кольца активности"},
+  int_googleCalendar:{en:"Finish today's top calendar item",ru:"Выполнить главное дело из календаря"}, int_todoist:{en:"Clear your task inbox",ru:"Разобрать список задач"},
+  int_duolingo:{en:"Finish one language lesson",ru:"Пройти один урок языка"}, int_spotify:{en:"Discover one new album or podcast",ru:"Открыть новый альбом или подкаст"},
+};
+function questTitle(q,lang){ return (QUEST_TITLES[q.id]&&QUEST_TITLES[q.id][lang]) || q.title || ""; }
+
+const INTEGRATIONS_META = {
+  googleFit:{label:"Google Fit / Health Connect",emoji:"🏃",quest:{id:"int_googleFit",statKey:"health",xpReward:15,term:"short"}},
+  appleHealth:{label:"Apple Health",emoji:"🍎",quest:{id:"int_appleHealth",statKey:"health",xpReward:15,term:"short"}},
+  googleCalendar:{label:"Google Calendar",emoji:"📅",quest:{id:"int_googleCalendar",statKey:"focus",xpReward:10,term:"short"}},
+  todoist:{label:"Todoist",emoji:"✅",quest:{id:"int_todoist",statKey:"focus",xpReward:10,term:"short"}},
+  duolingo:{label:"Duolingo",emoji:"🦉",quest:{id:"int_duolingo",statKey:"mind",xpReward:10,term:"short"}},
+  spotify:{label:"Spotify",emoji:"🎧",quest:{id:"int_spotify",statKey:"mind",xpReward:6,term:"short"}},
+};
+
+function sumContrib(list){ return (list||[]).reduce((a,c)=>a+c.amount,0); }
+
+const ACH_META = [
+  {id:"first_step",emoji:"👣",en:{label:"First Step",desc:"Complete your first quest"},ru:{label:"Первый шаг",desc:"Выполните первый квест"},cond:s=>s.totalCompletions>=1},
+  {id:"week_streak",emoji:"🔥",en:{label:"Streak Keeper",desc:"Hit a 7-period streak"},ru:{label:"Хранитель серии",desc:"Наберите серию из 7 периодов"},cond:s=>s.quests.some(q=>q.streak>=7)},
+  {id:"renaissance",emoji:"🌟",en:{label:"Renaissance Soul",desc:"Reach level 3 in every stat"},ru:{label:"Человек Возрождения",desc:"Достигните 3 уровня во всех характеристиках"},cond:s=>Object.values(s.stats).every(st=>statLevel(st.xp)>=3)},
+  {id:"century",emoji:"🏅",en:{label:"Century Club",desc:"Earn 500 total XP"},ru:{label:"Клуб сотни",desc:"Наберите 500 очков опыта"},cond:s=>s.charXP>=500},
+  {id:"connected",emoji:"🔗",en:{label:"Linked Up",desc:"Connect your first app"},ru:{label:"На связи",desc:"Подключите первое приложение"},cond:s=>Object.values(s.integrations).some(Boolean)},
+  {id:"fully_synced",emoji:"📡",en:{label:"Fully Synced",desc:"Connect every app"},ru:{label:"Полная синхронизация",desc:"Подключите все приложения"},cond:s=>Object.values(s.integrations).every(Boolean)},
+  {id:"chronicler",emoji:"📜",en:{label:"Chronicler",desc:"Log 15 activities"},ru:{label:"Летописец",desc:"Запишите 15 дел"},cond:s=>(s.logs||[]).length>=15},
+  {id:"goal_crusher",emoji:"🏆",en:{label:"Goal Crusher",desc:"Finish a long-term goal"},ru:{label:"Покоритель целей",desc:"Завершите долгосрочную цель"},cond:s=>s.quests.some(q=>q.term==="long"&&q.completed)},
+  {id:"boss_slayer",emoji:"⚔️",en:{label:"Boss Slayer",desc:"Defeat any boss"},ru:{label:"Победитель боссов",desc:"Победите любого босса"},cond:s=>(s.bosses||[]).some(b=>b.defeated)},
+  {id:"treasure_hunter",emoji:"🎁",en:{label:"Treasure Hunter",desc:"Open or earn 5 loot chests"},ru:{label:"Охотник за сокровищами",desc:"Откройте или получите 5 сундуков"},cond:s=>(s.lootHistory||[]).length>=5},
+  {id:"disciplined",emoji:"🧊",en:{label:"Disciplined",desc:"Complete 3 penalties"},ru:{label:"Дисциплина",desc:"Отработайте 3 штрафа"},cond:s=>((s.penalties&&s.penalties.history)||[]).length>=3},
+  {id:"saver",emoji:"💎",en:{label:"Super Saver",desc:"Reach your savings goal"},ru:{label:"Супер-накопитель",desc:"Достигните финансовой цели"},cond:s=>s.finance&&s.finance.target>0&&sumContrib(s.finance.contributions)>=s.finance.target},
+];
+
+/* ============ STAT TESTS (6 questions each, 0-3 scale) ============ */
+const STAT_TESTS = {
+  health:{en:[["How often do you exercise?",["Rarely","Sometimes","Regularly","Daily"]],["How would you rate your sleep quality?",["Poor","Okay","Good","Excellent"]],["How balanced is your diet?",["Not at all","Somewhat","Mostly","Very"]],["How is your energy most days?",["Low","Moderate","Good","High"]],["How well does your body recover after activity?",["Poorly","Okay","Well","Very well"]],["How would you rate your daily hydration?",["Poor","Okay","Good","Excellent"]]],
+    ru:[["Как часто вы занимаетесь физической активностью?",["Редко","Иногда","Регулярно","Каждый день"]],["Как вы оцениваете качество своего сна?",["Плохо","Нормально","Хорошо","Отлично"]],["Насколько сбалансировано ваше питание?",["Совсем нет","Немного","В основном да","Очень"]],["Как вы оцениваете свою энергию в течение дня?",["Низкая","Средняя","Хорошая","Высокая"]],["Насколько хорошо тело восстанавливается после нагрузки?",["Плохо","Нормально","Хорошо","Очень хорошо"]],["Как вы оцениваете свой питьевой режим?",["Плохо","Нормально","Хорошо","Отлично"]]]},
+  mind:{en:[["How often do you learn something new?",["Rarely","Monthly","Weekly","Daily"]],["How comfortable are you with unfamiliar problems?",["Not at all","A little","Fairly","Very"]],["How often do you reflect on your thinking?",["Never","Rarely","Sometimes","Often"]],["How is your focus while learning?",["Poor","Fair","Good","Excellent"]],["How often do you deliberately learn a skill outside of work?",["Rarely","Occasionally","Regularly","Very often"]],["How well can you concentrate without distraction for 30+ minutes?",["Not at all","With difficulty","Fairly well","Very well"]]],
+    ru:[["Как часто вы узнаёте что-то новое?",["Редко","Раз в месяц","Раз в неделю","Каждый день"]],["Насколько комфортно вам решать незнакомые задачи?",["Совсем некомфортно","Немного","Довольно комфортно","Очень комфортно"]],["Как часто вы анализируете свои мысли?",["Никогда","Редко","Иногда","Часто"]],["Как вы оцениваете концентрацию при обучении?",["Плохо","Средне","Хорошо","Отлично"]],["Как часто вы осознанно осваиваете навык вне работы?",["Редко","Иногда","Регулярно","Очень часто"]],["Насколько хорошо вы концентрируетесь 30+ минут без отвлечений?",["Совсем нет","С трудом","Довольно хорошо","Очень хорошо"]]]},
+  focus:{en:[["How often do you finish tasks you start?",["Rarely","Sometimes","Usually","Almost always"]],["How organized is your schedule?",["Chaotic","Somewhat","Mostly","Very"]],["How often do you procrastinate?",["Very often","Often","Rarely","Almost never"]],["How clear are your goals this month?",["Not clear","Somewhat","Clear","Very clear"]],["How well do you stick to a daily routine?",["Not at all","Loosely","Mostly","Strictly"]],["How often do you review progress on your goals?",["Never","Rarely","Monthly","Weekly"]]],
+    ru:[["Как часто вы доводите дела до конца?",["Редко","Иногда","Обычно","Почти всегда"]],["Насколько организовано расписание?",["Хаотично","Немного","В основном да","Очень"]],["Как часто вы откладываете дела?",["Очень часто","Часто","Редко","Почти никогда"]],["Насколько ясны цели на месяц?",["Не ясны","Немного","Ясны","Очень ясны"]],["Насколько строго вы следуете распорядку дня?",["Совсем нет","Слегка","В основном да","Строго"]],["Как часто вы проверяете прогресс по целям?",["Никогда","Редко","Раз в месяц","Раз в неделю"]]]},
+  social:{en:[["How often do you connect with people?",["Rarely","Monthly","Weekly","Daily"]],["How supported do you feel?",["Not at all","A little","Fairly","Very"]],["How comfortable meeting new people?",["Very uncomfortable","Somewhat","Comfortable","Very comfortable"]],["How often do you show appreciation?",["Rarely","Sometimes","Often","Very often"]],["How often do you initiate contact rather than wait?",["Rarely","Sometimes","Often","Almost always"]],["How comfortable are you resolving conflict directly?",["Very uncomfortable","Somewhat","Comfortable","Very comfortable"]]],
+    ru:[["Как часто вы общаетесь с людьми?",["Редко","Раз в месяц","Раз в неделю","Каждый день"]],["Насколько вы чувствуете поддержку?",["Совсем нет","Немного","Довольно сильно","Очень сильно"]],["Насколько комфортно знакомиться?",["Очень некомфортно","Немного","Комфортно","Очень комфортно"]],["Как часто вы благодарите других?",["Редко","Иногда","Часто","Очень часто"]],["Как часто вы первым идёте на контакт?",["Редко","Иногда","Часто","Почти всегда"]],["Насколько комфортно вам напрямую решать конфликты?",["Очень некомфортно","Немного","Комфортно","Очень комфортно"]]]},
+  finance:{en:[["Do you track income and expenses?",["Never","Rarely","Sometimes","Always"]],["How is your savings habit?",["None","A little","Decent","Strong"]],["How confident is your financial plan?",["Not at all","Somewhat","Fairly","Very"]],["How often do you review your budget?",["Never","Rarely","Monthly","Weekly"]],["Do you have an emergency fund or buffer?",["None","Small","Decent","Solid"]],["How often do unplanned expenses derail your budget?",["Very often","Often","Rarely","Almost never"]]],
+    ru:[["Отслеживаете доходы и расходы?",["Никогда","Редко","Иногда","Всегда"]],["Как ваша привычка копить?",["Никак","Немного","Неплохо","Отлично"]],["Насколько уверены в финансовом плане?",["Совсем нет","Немного","Довольно","Очень"]],["Как часто пересматриваете бюджет?",["Никогда","Редко","Раз в месяц","Раз в неделю"]],["Есть ли у вас подушка безопасности?",["Нет","Небольшая","Неплохая","Солидная"]],["Как часто незапланированные траты рушат бюджет?",["Очень часто","Часто","Редко","Почти никогда"]]]},
+  creativity:{en:[["How often do you make time for a creative hobby?",["Rarely","Monthly","Weekly","Daily"]],["How comfortable are you generating new ideas?",["Not at all","A little","Fairly","Very"]],["How often do you finish creative projects you start?",["Rarely","Sometimes","Usually","Almost always"]],["How willing are you to share your creative work?",["Not at all","A little","Fairly","Very"]],["How often do you try a new creative medium or technique?",["Rarely","Occasionally","Regularly","Very often"]],["How would you rate your ability to think outside the box?",["Poor","Fair","Good","Excellent"]]],
+    ru:[["Как часто вы находите время для творческого хобби?",["Редко","Раз в месяц","Раз в неделю","Каждый день"]],["Насколько легко вам придумывать новые идеи?",["Совсем нет","Немного","Довольно легко","Очень легко"]],["Как часто вы доводите творческие проекты до конца?",["Редко","Иногда","Обычно","Почти всегда"]],["Насколько вы готовы показывать свои творческие работы?",["Совсем нет","Немного","Довольно","Очень"]],["Как часто вы пробуете новую технику или направление?",["Редко","Иногда","Регулярно","Очень часто"]],["Как вы оцениваете умение мыслить нестандартно?",["Плохо","Средне","Хорошо","Отлично"]]]},
+  discipline:{en:[["How consistently do you stick to commitments you make to yourself?",["Rarely","Sometimes","Usually","Almost always"]],["How well do you resist impulsive decisions?",["Not at all","A little","Fairly well","Very well"]],["How often do you follow through despite low motivation?",["Rarely","Sometimes","Usually","Almost always"]],["How well do you delay gratification for a bigger goal?",["Not at all","A little","Fairly well","Very well"]],["How consistent is your daily routine?",["Chaotic","Somewhat","Mostly","Very"]],["How often do you hold yourself accountable without outside pressure?",["Rarely","Sometimes","Often","Almost always"]]],
+    ru:[["Насколько стабильно вы держите обещания себе?",["Редко","Иногда","Обычно","Почти всегда"]],["Насколько хорошо вы сопротивляетесь импульсивным решениям?",["Совсем нет","Немного","Довольно хорошо","Очень хорошо"]],["Как часто вы доводите дело до конца при низкой мотивации?",["Редко","Иногда","Обычно","Почти всегда"]],["Насколько хорошо вы откладываете удовольствие ради большой цели?",["Совсем нет","Немного","Довольно хорошо","Очень хорошо"]],["Насколько стабилен ваш распорядок дня?",["Хаотично","Немного","В основном да","Очень"]],["Как часто вы держите себя в рамках без внешнего давления?",["Редко","Иногда","Часто","Почти всегда"]]]},
+};
+
+/* ============ EXERCISES ============ */
+const EX_HEALTH = [
+  {key:"steps",name:{en:"Steps",ru:"Шаги"},min:0,max:20000,step:100,unit:{en:"steps",ru:"шагов"},xp:v=>Math.round(v/500),
+    howto:{en:"Walk at a brisk pace, posture upright, arms relaxed.",ru:"Идите бодрым шагом, спина прямая, руки расслаблены."}},
+  {key:"pushups",name:{en:"Push-ups",ru:"Отжимания"},min:0,max:100,step:1,unit:{en:"reps",ru:"повт."},xp:v=>Math.round(v/5)*2,
+    howto:{en:"Hands shoulder-width, straight body line, lower until elbows ~90°.",ru:"Руки на ширине плеч, тело прямой линией, опускайтесь до угла ~90° в локтях."}},
+  {key:"squats",name:{en:"Squats",ru:"Приседания"},min:0,max:150,step:1,unit:{en:"reps",ru:"повт."},xp:v=>Math.round(v/5)*2,
+    howto:{en:"Feet shoulder-width, push hips back, knees track over toes, chest up.",ru:"Ноги на ширине плеч, таз назад, колени по направлению носков, грудь вверх."}},
+  {key:"running",name:{en:"Running / cardio",ru:"Бег / кардио"},min:0,max:60,step:1,unit:{en:"min",ru:"мин"},xp:v=>Math.round(v/5)*4,
+    howto:{en:"Warm up 5 min first; keep a pace you could hold a conversation at.",ru:"Сначала разомнитесь 5 минут; держите темп, при котором можно говорить."}},
+  {key:"yoga",name:{en:"Yoga / stretching",ru:"Йога / растяжка"},min:0,max:60,step:1,unit:{en:"min",ru:"мин"},xp:v=>Math.round(v/5)*3,
+    howto:{en:"Move slowly, breathe through each stretch, never force through pain.",ru:"Двигайтесь медленно, дышите в каждом растяжении, никогда не терпите боль."}},
+  {key:"plank",name:{en:"Plank",ru:"Планка"},min:0,max:10,step:0.5,unit:{en:"min",ru:"мин"},xp:v=>Math.round(v*6),
+    howto:{en:"Straight line head to heels, core tight, don't let hips sag.",ru:"Прямая линия от головы до пяток, пресс напряжён, таз не провисает."}},
+];
+const EX_MIND = [
+  {key:"reading",name:{en:"Reading",ru:"Чтение"},min:0,max:90,step:1,unit:{en:"min",ru:"мин"},xp:v=>Math.round(v/5)*2,
+    howto:{en:"Pick a distraction-free spot and a comfortable reading pace.",ru:"Выберите тихое место без отвлечений и удобный темп чтения."}},
+  {key:"meditation",name:{en:"Meditation",ru:"Медитация"},min:0,max:60,step:1,unit:{en:"min",ru:"мин"},xp:v=>Math.round(v/5)*3,
+    howto:{en:"Sit comfortably, focus on your breath, gently return when your mind wanders.",ru:"Сядьте удобно, сосредоточьтесь на дыхании, мягко возвращайтесь, когда мысли уходят."}},
+  {key:"puzzle",name:{en:"Puzzles / riddles",ru:"Головоломки"},min:0,max:20,step:1,unit:{en:"pcs",ru:"шт."},xp:v=>v*3,
+    howto:{en:"Crossword, sudoku, logic puzzle — anything that makes you think.",ru:"Кроссворд, судоку, логическая задача — всё, что заставляет думать."}},
+  {key:"journaling",name:{en:"Journaling",ru:"Дневник"},min:0,max:30,step:1,unit:{en:"min",ru:"мин"},xp:v=>Math.round(v/5)*2,
+    howto:{en:"Write freely about your day, thoughts, or what you're grateful for.",ru:"Пишите свободно о дне, мыслях или о том, за что благодарны."}},
+  {key:"learning",name:{en:"Focused learning",ru:"Сессия обучения"},min:0,max:120,step:5,unit:{en:"min",ru:"мин"},xp:v=>Math.round(v/10)*4,
+    howto:{en:"Pick one topic, remove distractions, take short notes.",ru:"Выберите одну тему, уберите отвлекающее, делайте короткие заметки."}},
+];
+const BREATH_PHASES = {
+  box:[{name:"inhale",sec:4},{name:"hold",sec:4},{name:"exhale",sec:4},{name:"hold",sec:4}],
+  b478:[{name:"inhale",sec:4},{name:"hold",sec:7},{name:"exhale",sec:8}],
+  diaphragm:[{name:"inhale",sec:4},{name:"exhale",sec:6}],
+};
+const PHASE_LABELS = {inhale:{en:"Inhale",ru:"Вдох"},hold:{en:"Hold",ru:"Задержка"},exhale:{en:"Exhale",ru:"Выдох"}};
+const EX_BREATH = [
+  {key:"box",name:{en:"Box Breathing",ru:"Квадратное дыхание"},min:0,max:15,step:1,unit:{en:"min",ru:"мин"},xp:v=>v*4,
+    howto:{en:"Inhale 4s → hold 4s → exhale 4s → hold 4s. Repeat.",ru:"Вдох 4 сек → задержка 4 сек → выдох 4 сек → задержка 4 сек. Повторяйте."}},
+  {key:"b478",name:{en:"4-7-8 Breathing",ru:"Дыхание 4-7-8"},min:0,max:10,step:1,unit:{en:"min",ru:"мин"},xp:v=>v*5,
+    howto:{en:"Inhale through the nose for 4s, hold for 7s, exhale through the mouth for 8s.",ru:"Вдох носом 4 сек, задержка 7 сек, выдох ртом 8 сек."}},
+  {key:"diaphragm",name:{en:"Diaphragmatic Breathing",ru:"Диафрагмальное дыхание"},min:0,max:15,step:1,unit:{en:"min",ru:"мин"},xp:v=>v*3,
+    howto:{en:"Breathe deeply into your belly rather than your chest — the hand on your stomach should rise.",ru:"Дышите животом, а не грудью — рука на животе должна подниматься."}},
+];
+const BENCH = {
+  steps:[[0,3000,{en:"Starter",ru:"Начальный"}],[3000,7000,{en:"Building",ru:"Развивающийся"}],[7000,12000,{en:"Solid",ru:"Хороший"}],[12000,Infinity,{en:"Strong",ru:"Отличный"}]],
+  pushups:[[0,5,{en:"Starter",ru:"Начальный"}],[5,15,{en:"Building",ru:"Развивающийся"}],[15,30,{en:"Solid",ru:"Хороший"}],[30,Infinity,{en:"Strong",ru:"Отличный"}]],
+  squats:[[0,10,{en:"Starter",ru:"Начальный"}],[10,25,{en:"Building",ru:"Развивающийся"}],[25,50,{en:"Solid",ru:"Хороший"}],[50,Infinity,{en:"Strong",ru:"Отличный"}]],
+  running:[[0,10,{en:"Starter",ru:"Начальный"}],[10,20,{en:"Building",ru:"Развивающийся"}],[20,35,{en:"Solid",ru:"Хороший"}],[35,Infinity,{en:"Strong",ru:"Отличный"}]],
+  plank:[[0,1,{en:"Starter",ru:"Начальный"}],[1,2,{en:"Building",ru:"Развивающийся"}],[2,4,{en:"Solid",ru:"Хороший"}],[4,Infinity,{en:"Strong",ru:"Отличный"}]],
+};
+function tierFor(key,val){ const bands=BENCH[key]; if(!bands) return null; const b=bands.find(b=>val>=b[0]&&val<b[1]); return b?b[2]:bands[bands.length-1][2]; }
+
+/* simple line-art "how to" pictograms for physical exercises */
+const SVG_STROKE = '#C9A227';
+const EXERCISE_SVG = {
+  steps:`<svg viewBox="0 0 160 100" width="100%" height="80"><g stroke="${SVG_STROKE}" stroke-width="4" fill="none" stroke-linecap="round">
+    <ellipse cx="55" cy="62" rx="14" ry="24" transform="rotate(-18 55 62)"/><ellipse cx="108" cy="40" rx="14" ry="24" transform="rotate(16 108 40)"/>
+    <circle cx="50" cy="46" r="3" fill="${SVG_STROKE}"/><circle cx="103" cy="24" r="3" fill="${SVG_STROKE}"/></g></svg>`,
+  pushups:`<svg viewBox="0 0 160 100" width="100%" height="80"><g stroke="${SVG_STROKE}" stroke-width="5" fill="none" stroke-linecap="round">
+    <line x1="0" y1="86" x2="150" y2="86" stroke-dasharray="3 6" stroke-width="2"/><circle cx="22" cy="58" r="10"/>
+    <line x1="31" y1="62" x2="120" y2="80"/><line x1="55" y1="68" x2="60" y2="86"/><line x1="100" y1="76" x2="118" y2="86"/>
+    <path d="M140 30 L140 66 M133 40 L140 30 L147 40 M133 56 L140 66 L147 56" stroke-width="3"/></g></svg>`,
+  squats:`<svg viewBox="0 0 160 100" width="100%" height="80"><g stroke="${SVG_STROKE}" stroke-width="5" fill="none" stroke-linecap="round">
+    <line x1="0" y1="88" x2="160" y2="88" stroke-dasharray="3 6" stroke-width="2"/><circle cx="70" cy="24" r="10"/>
+    <line x1="70" y1="34" x2="70" y2="58"/><line x1="70" y1="40" x2="45" y2="34"/><line x1="70" y1="40" x2="95" y2="34"/>
+    <line x1="70" y1="58" x2="50" y2="70"/><line x1="50" y1="70" x2="50" y2="88"/><line x1="70" y1="58" x2="90" y2="70"/><line x1="90" y1="70" x2="90" y2="88"/>
+    <path d="M130 20 L130 56 M123 30 L130 20 L137 30 M123 46 L130 56 L137 46" stroke-width="3"/></g></svg>`,
+  running:`<svg viewBox="0 0 160 100" width="100%" height="80"><g stroke="${SVG_STROKE}" stroke-width="5" fill="none" stroke-linecap="round">
+    <circle cx="60" cy="22" r="10"/><line x1="60" y1="32" x2="80" y2="55"/><line x1="80" y1="55" x2="60" y2="80"/><line x1="60" y1="80" x2="45" y2="88"/>
+    <line x1="80" y1="55" x2="105" y2="70"/><line x1="105" y1="70" x2="118" y2="60"/><line x1="70" y1="40" x2="45" y2="30"/><line x1="70" y1="40" x2="95" y2="55"/>
+    <line x1="10" y1="80" x2="35" y2="80" stroke-width="3"/><line x1="5" y1="88" x2="30" y2="88" stroke-width="3"/></g></svg>`,
+  yoga:`<svg viewBox="0 0 160 100" width="100%" height="80"><g stroke="${SVG_STROKE}" stroke-width="5" fill="none" stroke-linecap="round">
+    <circle cx="80" cy="24" r="10"/><line x1="80" y1="34" x2="80" y2="62"/><line x1="80" y1="62" x2="55" y2="82"/><line x1="80" y1="62" x2="105" y2="82"/>
+    <line x1="55" y1="82" x2="105" y2="82"/><line x1="80" y1="42" x2="55" y2="18"/><line x1="80" y1="42" x2="105" y2="18"/></g></svg>`,
+  plank:`<svg viewBox="0 0 160 100" width="100%" height="80"><g stroke="${SVG_STROKE}" stroke-width="5" fill="none" stroke-linecap="round">
+    <line x1="10" y1="80" x2="150" y2="80" stroke-dasharray="3 6" stroke-width="2"/><circle cx="130" cy="52" r="9"/>
+    <line x1="122" y1="58" x2="30" y2="66"/><line x1="100" y1="60" x2="95" y2="80"/><line x1="40" y1="65" x2="35" y2="80"/><line x1="115" y1="55" x2="115" y2="80"/></g></svg>`,
+};
+
+const CONDITION_STATUSES = [
+  {key:"healthy",emoji:"💪",label:{en:"Healthy",ru:"Здоров"}},
+  {key:"sick",emoji:"🤒",label:{en:"Sick",ru:"Болею"}},
+  {key:"injured",emoji:"🩹",label:{en:"Injured",ru:"Травма"}},
+  {key:"exhausted",emoji:"😴",label:{en:"Exhausted",ru:"Истощён"}},
+];
+
+const BOSS_TEMPLATES = [
+  {key:"procrastination",emoji:"🌀",name:{en:"Procrastination",ru:"Прокрастинация"}},
+  {key:"junkfood",emoji:"🍔",name:{en:"Junk Food Cravings",ru:"Тяга к фастфуду"}},
+  {key:"doomscroll",emoji:"📱",name:{en:"Doomscrolling",ru:"Залипание в ленте"}},
+  {key:"smoking",emoji:"🚬",name:{en:"Smoking",ru:"Курение"}},
+  {key:"socialfear",emoji:"😨",name:{en:"Social Anxiety",ru:"Страх общения"}},
+  {key:"selftalk",emoji:"🗯️",name:{en:"Negative Self-Talk",ru:"Самокритика"}},
+  {key:"custom",emoji:"👤",name:{en:"Custom…",ru:"Свой вариант…"}},
+];
+const DIFFICULTIES = [
+  {key:"minor",hp:80,label:{en:"Minor",ru:"Лёгкий"}},
+  {key:"tough",hp:150,label:{en:"Tough",ru:"Сложный"}},
+  {key:"epic",hp:250,label:{en:"Epic",ru:"Эпичный"}},
+];
+
+const CHEST_COST = {common:15,rare:40,legendary:90};
+const TIPS = [
+  {en:"Habits are built by repetition, not motivation — show up even on low-energy days.",ru:"Привычки строятся повторением, а не мотивацией — действуйте, даже когда энергии мало."},
+  {en:"Track only one or two new habits at a time for the best success rate.",ru:"Отслеживайте не больше одной-двух новых привычек одновременно — так выше шанс закрепить их."},
+  {en:"A consistent sleep schedule improves focus more than almost anything else.",ru:"Стабильный график сна улучшает концентрацию сильнее, чем почти всё остальное."},
+  {en:"Write your top 3 priorities the night before — mornings go smoother.",ru:"Запишите 3 главных дела с вечера — утро пройдёт спокойнее."},
+  {en:"Movement of any kind counts — a 5-minute walk still helps your mood.",ru:"Любое движение считается — даже 5-минутная прогулка улучшает настроение."},
+  {en:"A short daily review turns experience into real learning.",ru:"Короткий ежедневный обзор дня превращает опыт в реальное обучение."},
+  {en:"Saying no to small requests protects time for what matters most.",ru:"Отказ от мелких просьб освобождает время для по-настоящему важного."},
+  {en:"Comparing your today to your yesterday is more useful than comparing to others.",ru:"Сравнивать себя сегодняшнего с собой вчерашним полезнее, чем сравнивать с другими."},
+  {en:"A gratitude practice is linked to better mood and lower stress over time.",ru:"Практика благодарности связана с улучшением настроения и снижением стресса со временем."},
+  {en:"Breaks aren't wasted time — they're what makes sustained focus possible.",ru:"Перерывы — не потерянное время, а то, что делает долгую концентрацию возможной."},
+  {en:"Progressive overload — gradually increasing reps or time — is how strength builds.",ru:"Постепенное увеличение нагрузки (повторений, времени) — вот как растёт сила."},
+  {en:"Warming up for 5 minutes reduces injury risk before harder exercise.",ru:"Разминка 5 минут перед интенсивной нагрузкой снижает риск травм."},
+  {en:"Spaced repetition beats cramming for long-term memory.",ru:"Интервальное повторение работает лучше зубрёжки для долгой памяти."},
+  {en:"Teaching a concept to someone else is one of the fastest ways to learn it.",ru:"Объяснить что-то другому — один из самых быстрых способов выучить это самому."},
+  {en:"Curiosity-driven questions retain better than passive reading alone.",ru:"Вопросы из любопытства запоминаются лучше, чем просто пассивное чтение."},
+  {en:"Mixing topics while studying (interleaving) improves long-term retention.",ru:"Чередование тем при изучении улучшает долгосрочное запоминание."},
+];
+const LOOT_POOL = {
+  common:[
+    {key:"xp_small",rarity:"common",effect:"xp",amount:10,label:{en:"+10 bonus XP",ru:"+10 бонусного опыта"}},
+    {key:"sparks_5",rarity:"common",effect:"sparks",amount:5,label:{en:"+5 sparks refund",ru:"+5 искр в подарок"}},
+    {key:"title_novice",rarity:"common",effect:"title",title:{en:"Novice Wanderer",ru:"Начинающий странник"}},
+    {key:"avatar_leaf",rarity:"common",effect:"avatar",avatar:"🍃"},
+    {key:"tip",rarity:"common",effect:"info"},
+    {key:"tip2",rarity:"common",effect:"info"},
+  ],
+  rare:[
+    {key:"xp_medium",rarity:"rare",effect:"xp",amount:30,label:{en:"+30 bonus XP",ru:"+30 бонусного опыта"}},
+    {key:"title_adept",rarity:"rare",effect:"title",title:{en:"Adept of Habits",ru:"Знаток привычек"}},
+    {key:"avatar_flame",rarity:"rare",effect:"avatar",avatar:"🔥"},
+    {key:"avatar_book",rarity:"rare",effect:"avatar",avatar:"📚"},
+    {key:"boss_strike",rarity:"rare",effect:"bossdmg",amount:25,label:{en:"Strikes all bosses for 25 dmg",ru:"25 урона всем боссам"}},
+    {key:"tip",rarity:"rare",effect:"info"},
+  ],
+  legendary:[
+    {key:"xp_large",rarity:"legendary",effect:"xp",amount:80,label:{en:"+80 bonus XP",ru:"+80 бонусного опыта"}},
+    {key:"title_legend",rarity:"legendary",effect:"title",title:{en:"Living Legend",ru:"Живая легенда"}},
+    {key:"title_scholar",rarity:"legendary",effect:"title",title:{en:"Lifelong Learner",ru:"Вечный ученик"}},
+    {key:"avatar_crown",rarity:"legendary",effect:"avatar",avatar:"👑"},
+    {key:"boss_smite",rarity:"legendary",effect:"bossdmg",amount:60,label:{en:"Smites all bosses for 60 dmg",ru:"60 урона всем боссам"}},
+    {key:"tip",rarity:"legendary",effect:"info"},
+  ],
+};
+const DEFAULT_REWARDS = [
+  {key:"tea",cost:15,en:"Your favorite tea or coffee",ru:"Любимый чай или кофе"},
+  {key:"episode",cost:25,en:"One episode of a show you love",ru:"Одна серия любимого сериала"},
+  {key:"snack",cost:40,en:"A treat snack",ru:"Любимый снек"},
+  {key:"movie",cost:80,en:"A movie night",ru:"Вечер с фильмом"},
+  {key:"choco",cost:150,en:"A big bar of chocolate 🍫",ru:"Большая плитка шоколада 🍫"},
+  {key:"treat",cost:220,en:"Something special you've been wanting",ru:"Что-то особенное, что вы давно хотели"},
+];
+const PENALTY_TEMPLATES = [
+  {en:"20 push-ups",ru:"20 отжиманий"},
+  {en:"30 seconds of cold water at the end of your shower",ru:"30 секунд холодной воды в конце душа"},
+  {en:"2 hours without social media",ru:"2 часа без соцсетей"},
+  {en:"15 minutes of cleaning",ru:"15 минут уборки"},
+  {en:"Write down 3 things you're grateful for",ru:"Написать 3 вещи, за которые вы благодарны"},
+  {en:"A 1-minute plank",ru:"Планка 1 минуту"},
+  {en:"Lights out 30 minutes earlier tonight",ru:"Лечь спать на 30 минут раньше сегодня"},
+];
+const MOTIVATION_QUOTES = [
+  {en:"Small steps every day add up to big changes.",ru:"Маленькие шаги каждый день складываются в большие перемены."},
+  {en:"You don't have to be perfect, just consistent.",ru:"Не обязательно быть идеальным — важно быть постоянным."},
+  {en:"Progress, not perfection.",ru:"Прогресс важнее совершенства."},
+  {en:"Discipline is choosing between what you want now and what you want most.",ru:"Дисциплина — это выбор между тем, что хочется сейчас, и тем, чего хочется больше всего."},
+  {en:"Rest is part of the process, not a break from it.",ru:"Отдых — часть процесса, а не перерыв в нём."},
+  {en:"A little effort today beats a lot of regret tomorrow.",ru:"Немного усилий сегодня лучше, чем много сожалений завтра."},
+  {en:"You are one decision away from a different path.",ru:"Вы всего в одном решении от другого пути."},
+  {en:"Every expert was once a beginner.",ru:"Каждый эксперт когда-то был новичком."},
+];
+
+const TAB_ORDER = ["overview","train","quests","log","condition","bosses","loot","penalties","finance","progress","achievements","connections"];
+const TAB_ICONS = {overview:"🧭",train:"💪",quests:"📜",log:"📖",condition:"🩺",bosses:"⚔️",loot:"🎁",penalties:"⚡",finance:"💰",progress:"📈",achievements:"🏅",connections:"🔗"};
+
+/* ============ HELPERS ============ */
+const STORAGE_KEY = "lifequest_state_v3";
+function levelInfo(xp,startNeed,growth){
+  let level=1, remaining=Math.max(0,xp), need=startNeed;
+  while(remaining>=need){ remaining-=need; level++; need=Math.round(need*growth); }
+  return {level, into:remaining, need};
+}
+function statLevel(xp){ return levelInfo(xp,50,1.12).level; }
+function statProgress(xp){ const li=levelInfo(xp,50,1.12); return li.into/li.need; }
+function charLevel(xp){ return levelInfo(xp,150,1.15).level; }
+function charProgress(xp){ const li=levelInfo(xp,150,1.15); return li.into/li.need; }
+function charRemainingToNext(xp){ const li=levelInfo(xp,150,1.15); return li.need-li.into; }
+function todayStr(){ return new Date().toDateString(); }
+function daysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
+function formatMMSS(sec){ const m=Math.floor(sec/60), s=Math.max(0,sec%60); return `${m}:${String(s).padStart(2,"0")}`; }
+function getWeekKey(date){
+  const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+  const dayNum=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-dayNum+3);
+  const firstThursday=new Date(Date.UTC(d.getUTCFullYear(),0,4));
+  const weekNum=1+Math.round(((d-firstThursday)/86400000-3+((firstThursday.getUTCDay()+6)%7))/7);
+  return `${d.getUTCFullYear()}-W${weekNum}`;
+}
+function periodKey(term,date=new Date()){ if(term==="short")return date.toDateString(); if(term==="mid")return getWeekKey(date); return null; }
+function prevPeriodKey(term){ const d=new Date(); if(term==="short"){d.setDate(d.getDate()-1);return d.toDateString();} if(term==="mid"){d.setDate(d.getDate()-7);return getWeekKey(d);} return null; }
+
+function defaultState(){
+  return {
+    lang:"ru",
+    profile:{name:"Traveler",avatar:"🧭",activeTitle:null,titles:[],avatars:["🧭"]},
+    stats:{health:{xp:0},mind:{xp:0},focus:{xp:0},social:{xp:0},finance:{xp:0},creativity:{xp:0},discipline:{xp:0}},
+    subStats:{strength:{xp:0},flexibility:{xp:0},endurance:{xp:0},criticalThinking:{xp:0},memory:{xp:0},calm:{xp:0}},
+    sparks:0,
+    quests:DEFAULT_QUESTS.map(q=>({...q,streak:0,completedPeriod:false,lastCompletedPeriod:null})),
+    logs:[], achievements:[],
+    integrations:{googleFit:false,appleHealth:false,googleCalendar:false,todoist:false,duolingo:false,spotify:false},
+    charXP:0, totalCompletions:0,
+    testsTaken:{health:false,mind:false,focus:false,social:false,finance:false,creativity:false,discipline:false},
+    condition:{status:"healthy",note:"",since:todayStr(),history:[]},
+    bosses:[], lootHistory:[],
+    penalties:{active:[],history:[]},
+    rewards:{custom:[],claimed:[]},
+    finance:{target:0,currency:"₽",contributions:[]},
+    completionHistory:[],
+  };
+}
+let storageWorks=true;
+function testStorage(){
+  try{ localStorage.setItem("__lq_probe__","1"); localStorage.removeItem("__lq_probe__"); storageWorks=true; }
+  catch(e){ storageWorks=false; }
+}
+function loadState(){
+  try{ const raw=localStorage.getItem(STORAGE_KEY); if(raw) return {...defaultState(),...JSON.parse(raw)}; }catch(e){ storageWorks=false; }
+  return defaultState();
+}
+function saveState(s){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); storageWorks=true; }catch(e){ storageWorks=false; } }
+
+function refreshPeriodicQuests(state){
+  const pauseHealth = state.condition && state.condition.status!=="healthy";
+  const quests = state.quests.map(q=>{
+    if(q.term==="long") return q;
+    const cur = periodKey(q.term);
+    if(q.lastCompletedPeriod===cur) return q;
+    const resetProgress = q.progressGoal ? {periodProgress:0} : {};
+    if(q.lastCompletedPeriod===prevPeriodKey(q.term)) return {...q,completedPeriod:false,...resetProgress};
+    if(q.lastCompletedPeriod){
+      if(pauseHealth && q.statKey==="health") return {...q,completedPeriod:false,...resetProgress};
+      return {...q,completedPeriod:false,streak:0,...resetProgress};
+    }
+    return q;
+  });
+  return {...state,quests};
+}
+function refreshBossRegen(state){
+  const bosses=(state.bosses||[]).map(b=>{
+    if(b.defeated) return b;
+    const lastTouch = b.lastHitDate || b.createdAt;
+    if(lastTouch && daysBetween(lastTouch, todayStr())>=3 && b.lastRegenDate!==todayStr()){
+      return {...b, hp:Math.min(b.maxHp, b.hp+Math.round(b.maxHp*0.05)), lastRegenDate:todayStr()};
+    }
+    return b;
+  });
+  return {...state,bosses};
+}
+function checkAchievements(state){
+  const unlocked=new Set(state.achievements.map(a=>a.id));
+  const gained=[];
+  ACH_META.forEach(a=>{ if(!unlocked.has(a.id) && a.cond(state)) gained.push({id:a.id,date:todayStr()}); });
+  if(gained.length===0) return {state,gained};
+  return {state:{...state,achievements:[...state.achievements,...gained]},gained};
+}
+function addXpToStat(stats,key,amount){ return {...stats,[key]:{xp:Math.max(0,stats[key].xp+amount)}}; }
+function questStatKeys(q){ return (q.statKeys && q.statKeys.length) ? q.statKeys : [q.statKey]; }
+function splitXp(total,n){ const base=Math.trunc(total/n); const rem=total-base*n; return Array.from({length:n},(_,i)=> base+(i<Math.abs(rem)?Math.sign(rem):0)); }
+function applyBossChip(state,dmg){
+  if(!dmg || !(state.bosses||[]).length) return state;
+  const bosses=state.bosses.map(b=>{
+    if(b.defeated) return b;
+    const hp=Math.max(0,b.hp-dmg);
+    return {...b,hp,defeated:hp<=0,lastHitDate:todayStr()};
+  });
+  return {...state,bosses};
+}
+function grantXp(state,statKey,amount){
+  const stats=addXpToStat(state.stats,statKey,amount);
+  const sparkGain = amount>0 ? Math.max(1,Math.round(amount/5)) : 0;
+  let next={...state,stats,sparks:state.sparks+sparkGain,charXP:Math.max(0,state.charXP+amount)};
+  if(amount>0) next=applyBossChip(next,2);
+  return next;
+}
+function withCompletion(next){ return {...next,completionHistory:[...(next.completionHistory||[]),new Date().toISOString()]}; }
+
+/* shared loot resolution used by chests AND quest-completion bonus drops */
+function applyLootItem(baseState, item, lang){
+  let next={...baseState};
+  let tipIndex=null, statKey=null;
+  if(item.effect==="xp"){
+    const keys=Object.keys(STAT_META);
+    statKey=keys[Math.floor(Math.random()*keys.length)];
+    next=grantXp(next,statKey,item.amount);
+  }
+  if(item.effect==="sparks") next={...next,sparks:next.sparks+item.amount};
+  if(item.effect==="bossdmg") next=applyBossChip(next,item.amount);
+  if(item.effect==="title"){ const t=item.title[lang]; next={...next,profile:{...next.profile,titles:[...new Set([...next.profile.titles,t])],activeTitle:t}}; }
+  if(item.effect==="avatar"){ next={...next,profile:{...next.profile,avatars:[...new Set([...next.profile.avatars,item.avatar])],avatar:item.avatar}}; }
+  if(item.effect==="info"){ tipIndex=Math.floor(Math.random()*TIPS.length); }
+  return {next,tipIndex,statKey};
+}
+function lootRevealText(item,lang,tipIndex,statKey){
+  if(item.effect==="title") return `🏷️ ${item.title[lang]}`;
+  if(item.effect==="avatar") return `${item.avatar} ${lang==="ru"?"новый аватар":"new avatar"}`;
+  if(item.effect==="info") return `💡 ${L(TIPS[tipIndex],lang)}`;
+  if(item.effect==="xp") return lang==="ru"?`+${item.amount} опыта → ${L(STAT_META[statKey].label,lang)}`:`+${item.amount} XP → ${L(STAT_META[statKey].label,lang)}`;
+  return L(item.label,lang);
+}
+
+/* ============ APP STATE ============ */
+testStorage();
+let state = refreshBossRegen(refreshPeriodicQuests(loadState()));
+saveState(state);
+let ui = { tab:"overview", questFilter:"short", toast:null, testingStat:null, testAnswers:{}, addingQuest:false,
+  newQuest:{term:"short",statKeys:["health"],effort:"medium",quantify:false}, logStat:"health", logEffort:"medium",
+  editingName:false, resetArmed:false, addingBoss:false, bossPick:"procrastination", bossDiff:"minor", chestOpening:null, lastLoot:null,
+  lootView:"chests", expandedEx:{}, breathTimer:null, taskTimer:null, levelUpCelebration:null,
+  drafts:{ newQuestTitle:"", logText:"", customBossName:"", customPenalty:"", rewardText:"", rewardCost:"", nqQTarget:"", nqQUnit:"", importCode:"" }, exerciseDraft:{}, syncCodeShown:null };
+let toastTimer=null;
+let levelUpTimer=null;
+function showToast(msg){ ui.toast=msg; render(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ui.toast=null; render();},2600); }
+function maybeMotivate(){
+  if(Math.random()<0.28){
+    const q=MOTIVATION_QUOTES[Math.floor(Math.random()*MOTIVATION_QUOTES.length)];
+    setTimeout(()=>{ ui.toast=`💬 ${L(q,state.lang)}`; render(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ui.toast=null;render();},3200); },1700);
+  }
+}
+function maybeDropLoot(next){
+  if(Math.random()<0.22){
+    const pool=LOOT_POOL.common;
+    const item=pool[Math.floor(Math.random()*pool.length)];
+    const {next:out,tipIndex,statKey}=applyLootItem(next,item,state.lang);
+    const record={id:`loot_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,tier:"common",itemKey:item.key,tipIndex,statKey,date:new Date().toISOString(),fromQuest:true};
+    const withHist={...out,lootHistory:[record,...(out.lootHistory||[])]};
+    ui.lastLoot={item,tier:"common",tipIndex,statKey};
+    setTimeout(()=>{ showToast(`🎁 ${state.lang==="ru"?"Бонусный лут за квест":"Bonus quest loot"}: ${lootRevealText(item,state.lang,tipIndex,statKey)}`); },500);
+    return withHist;
+  }
+  return next;
+}
+function setState(next){
+  const prevCharLvl=charLevel(state.charXP);
+  const prevStatLvls={};
+  Object.keys(STAT_META).forEach(k=>{ prevStatLvls[k]=statLevel((state.stats[k]||{xp:0}).xp); });
+  state=next;
+  saveState(state);
+  const nextCharLvl=charLevel(state.charXP);
+  if(nextCharLvl>prevCharLvl){
+    triggerLevelUpCelebration(nextCharLvl);
+  } else {
+    for(const k of Object.keys(STAT_META)){
+      const newLvl=statLevel((state.stats[k]||{xp:0}).xp);
+      if(newLvl>prevStatLvls[k]){ triggerStatLevelUp(k,newLvl); break; }
+    }
+  }
+}
+function triggerLevelUpCelebration(level){
+  ui.levelUpCelebration=level;
+  render();
+  clearTimeout(levelUpTimer);
+  levelUpTimer=setTimeout(()=>{ ui.levelUpCelebration=null; render(); },2600);
+}
+function triggerStatLevelUp(key,level){
+  const meta=STAT_META[key];
+  setTimeout(()=>{ showToast(`⬆ ${meta.emoji} ${L(meta.label,state.lang)} → ${state.lang==="ru"?"уровень":"level"} ${level}!`); },900);
+}
+function achievementCheck(next){
+  const {state:withAch,gained}=checkAchievements(next);
+  if(gained.length){ const meta=ACH_META.find(a=>a.id===gained[0].id); const lang=state.lang; showToast(`${L(UI.achievementUnlocked,lang)} ${meta.emoji} ${meta[lang].label}`); }
+  return withAch;
+}
+
+/* ============ ACTIONS: quests ============ */
+function togglePeriodicQuest(id){
+  const q0=state.quests.find(q=>q.id===id); const cur=periodKey(q0.term);
+  const keys=questStatKeys(q0);
+  const shares=splitXp(q0.xpReward,keys.length);
+  let charDelta=0, statDeltaMap={}, compDelta=0;
+  const quests=state.quests.map(q=>{
+    if(q.id!==id) return q;
+    if(q.completedPeriod){
+      charDelta=-q.xpReward; compDelta=-1;
+      keys.forEach((k,i)=>{ statDeltaMap[k]=(statDeltaMap[k]||0)-shares[i]; });
+      return {...q,completedPeriod:false,streak:Math.max(0,q.streak-1)};
+    }
+    charDelta=q.xpReward; compDelta=1;
+    keys.forEach((k,i)=>{ statDeltaMap[k]=(statDeltaMap[k]||0)+shares[i]; });
+    return {...q,completedPeriod:true,lastCompletedPeriod:cur,streak:q.streak+1};
+  });
+  let stats=state.stats; Object.entries(statDeltaMap).forEach(([k,v])=>{stats=addXpToStat(stats,k,v);});
+  let next={...state,quests,stats,charXP:Math.max(0,state.charXP+charDelta),totalCompletions:Math.max(0,state.totalCompletions+compDelta)};
+  if(compDelta>0){ next=applyBossChip(next,2); next=withCompletion(next); next=maybeDropLoot(next); next=achievementCheck(next); }
+  setState(next); if(compDelta>0) maybeMotivate(); render();
+}
+function saveQuestProgress(id){
+  const q=state.quests.find(x=>x.id===id); if(!q||!q.progressGoal) return;
+  const keys=questStatKeys(q);
+  const key=`q_${id}`;
+  const target=q.progressGoal.target;
+  const val=Math.max(0,Math.min(target, ui.exerciseDraft[key] ?? q.periodProgress ?? 0));
+  const prev=q.periodProgress||0;
+  const prevXp=Math.round(q.xpReward*(prev/target));
+  const newXp=Math.round(q.xpReward*(val/target));
+  const deltaXp=newXp-prevXp;
+  const shares=splitXp(deltaXp,keys.length);
+  const wasComplete=prev>=target, nowComplete=val>=target;
+  const cur=periodKey(q.term);
+  let compDelta=0, streakDelta=0;
+  if(!wasComplete && nowComplete){ compDelta=1; streakDelta=1; }
+  else if(wasComplete && !nowComplete){ compDelta=-1; streakDelta=-1; }
+  const quests=state.quests.map(x=> x.id!==id? x : {...x, periodProgress:val, completedPeriod:nowComplete, lastCompletedPeriod: nowComplete?cur:x.lastCompletedPeriod, streak: Math.max(0, x.streak+streakDelta)});
+  let stats=state.stats; keys.forEach((k,i)=>{ stats=addXpToStat(stats,k,shares[i]); });
+  let next={...state,quests,stats,charXP:Math.max(0,state.charXP+deltaXp),totalCompletions:Math.max(0,state.totalCompletions+compDelta)};
+  if(compDelta>0){ next=applyBossChip(next,2); next=withCompletion(next); next=maybeDropLoot(next); next=achievementCheck(next); }
+  setState(next);
+  delete ui.exerciseDraft[key];
+  if(compDelta>0) maybeMotivate();
+  render();
+}
+function incrementGoal(id,delta){
+  const q0=state.quests.find(x=>x.id===id); if(!q0) return;
+  const keys=questStatKeys(q0);
+  let charDelta=0, statDeltaMap={};
+  const quests=state.quests.map(q=>{
+    if(q.id!==id) return q;
+    const np=Math.max(0,Math.min(q.target,q.progress+delta));
+    const actual=np-q.progress; charDelta=actual*q.xpReward;
+    const shares=splitXp(charDelta,keys.length);
+    keys.forEach((k,i)=>{ statDeltaMap[k]=(statDeltaMap[k]||0)+shares[i]; });
+    return {...q,progress:np,completed:np>=q.target};
+  });
+  let stats=state.stats; Object.entries(statDeltaMap).forEach(([k,v])=>{ stats=addXpToStat(stats,k,v); });
+  let next={...state,quests,stats,charXP:Math.max(0,state.charXP+charDelta)};
+  if(delta>0){ next=applyBossChip(next,3); next=withCompletion(next); next=maybeDropLoot(next); next=achievementCheck(next); }
+  setState(next); if(delta>0) maybeMotivate(); render();
+}
+function addCustomQuest(title,term,statKeys,effortKey,target,quantify,qTarget,qUnit){
+  if(!title.trim()||!statKeys||!statKeys.length) return;
+  const tier=EFFORT_TIERS.find(t=>t.key===effortKey);
+  const q={id:`custom_${Date.now()}`,title:title.trim(),statKey:statKeys[0],statKeys:[...statKeys],xpReward:tier.xp,term,streak:0,completedPeriod:false,lastCompletedPeriod:null,
+    ...(term==="long"?{target:Math.max(1,Number(target)||10),progress:0,completed:false}:{}),
+    ...(term!=="long" && quantify ? {progressGoal:{target:Math.max(1,Number(qTarget)||1),unit:{en:qUnit||"reps",ru:qUnit||"раз"}},periodProgress:0} : {}),
+  };
+  setState({...state,quests:[...state.quests,q]});
+  ui.addingQuest=false; ui.drafts.newQuestTitle=""; ui.drafts.nqQTarget=""; ui.drafts.nqQUnit=""; render();
+}
+function removeQuest(id){ setState({...state,quests:state.quests.filter(q=>q.id!==id)}); render(); }
+function toggleIntegration(key){
+  const on=!state.integrations[key];
+  const integrations={...state.integrations,[key]:on};
+  let quests=state.quests;
+  if(on){ const m=INTEGRATIONS_META[key]; if(!quests.some(q=>q.id===m.quest.id)) quests=[...quests,{...m.quest,streak:0,completedPeriod:false,lastCompletedPeriod:null}]; }
+  let next=achievementCheck({...state,integrations,quests});
+  setState(next); render();
+  if(on) showToast(`${INTEGRATIONS_META[key].label} — ${L(UI.questAppeared,state.lang)}`);
+}
+
+/* ============ ACTIONS: task focus timer (generic, for any periodic quest) ============ */
+function startTaskTimer(questId, minutes){
+  if(ui.breathTimer || ui.taskTimer) return;
+  const mins=Math.max(1,Number(minutes)||10);
+  ui.taskTimer={questId, totalSec:mins*60, elapsedSec:0};
+  render();
+  ui.taskTimer.intervalId=setInterval(tickTaskTimer,1000);
+}
+function tickTaskTimer(){
+  const tt=ui.taskTimer; if(!tt) return;
+  tt.elapsedSec+=1;
+  const el=document.getElementById("taskTimerLeft");
+  if(el) el.textContent=formatMMSS(Math.max(0,tt.totalSec-tt.elapsedSec));
+  if(tt.elapsedSec>=tt.totalSec) finishTaskTimer();
+}
+function finishTaskTimer(){
+  const tt=ui.taskTimer; if(!tt) return;
+  clearInterval(tt.intervalId);
+  const questId=tt.questId;
+  ui.taskTimer=null;
+  const q=state.quests.find(x=>x.id===questId);
+  if(!q){ render(); return; }
+  if(q.progressGoal){ ui.exerciseDraft[`q_${questId}`]=q.progressGoal.target; saveQuestProgress(questId); }
+  else if(!q.completedPeriod){ togglePeriodicQuest(questId); }
+  else { render(); }
+  showToast(state.lang==="ru"?"⏱ Таймер завершён — квест засчитан":"⏱ Timer done — quest completed");
+}
+function stopTaskTimer(){
+  const tt=ui.taskTimer; if(!tt) return;
+  clearInterval(tt.intervalId);
+  ui.taskTimer=null;
+  render();
+}
+
+/* ============ ACTIONS: exercises / log ============ */
+function submitLog(text,statKey,effortKey){
+  if(!text.trim()) return;
+  const tier=EFFORT_TIERS.find(t=>t.key===effortKey);
+  const entry={id:`log_${Date.now()}`,text:text.trim(),statKey,tier:tier.key,xp:tier.xp,date:new Date().toISOString()};
+  let next=grantXp(state,statKey,tier.xp);
+  next={...next,logs:[entry,...(state.logs||[])]};
+  next=withCompletion(next);
+  next=achievementCheck(next);
+  setState(next);
+  const label=L(STAT_META[statKey].label,state.lang);
+  showToast(state.lang==="ru"?`+${tier.xp} опыта записано в «${label}»`:`+${tier.xp} xp logged to ${label}`);
+  ui.drafts.logText=""; maybeMotivate(); render();
+}
+function logExercise(exKey,group){
+  const list = group==="health"?EX_HEALTH: group==="mind"?EX_MIND:EX_BREATH;
+  const ex=list.find(e=>e.key===exKey);
+  const val = ui.exerciseDraft[exKey] ?? ex.min;
+  if(val<=0) return;
+  const xp=ex.xp(val);
+  const statKey = group==="health" ? "health" : "mind";
+  const entry={id:`log_${Date.now()}`,text:`${L(ex.name,state.lang)}: ${val} ${L(ex.unit,state.lang)}`,statKey,tier:"exercise",xp,date:new Date().toISOString()};
+  let next=grantXp(state,statKey,xp);
+  next=grantSubStats(next,exKey,xp);
+  next={...next,logs:[entry,...(state.logs||[])]};
+  next=withCompletion(next);
+  next=achievementCheck(next);
+  setState(next);
+  delete ui.exerciseDraft[exKey];
+  showToast(state.lang==="ru"?`+${xp} опыта записано`:`+${xp} xp logged`);
+  maybeMotivate(); render();
+}
+function deleteLog(id){
+  const entry=(state.logs||[]).find(l=>l.id===id); if(!entry) return;
+  const stats=addXpToStat(state.stats,entry.statKey,-entry.xp);
+  setState({...state,stats,logs:state.logs.filter(l=>l.id!==id),charXP:Math.max(0,state.charXP-entry.xp)});
+  render();
+}
+function toggleExpandEx(key){ ui.expandedEx[key]=!ui.expandedEx[key]; render(); }
+
+/* ============ ACTIONS: breathing timer ============ */
+function applyBreathVisuals(){
+  const bt=ui.breathTimer; if(!bt) return;
+  const phases=BREATH_PHASES[bt.key];
+  const ph=phases[bt.phaseIndex];
+  const circle=document.getElementById("breathCircle");
+  const label=document.getElementById("breathPhaseLabel");
+  const timeLeft=document.getElementById("breathTimeLeft");
+  if(circle){
+    circle.style.transition=`transform ${ph.sec}s ease-in-out`;
+    if(ph.name==="inhale") circle.style.transform="scale(1)";
+    else if(ph.name==="exhale") circle.style.transform="scale(0.55)";
+  }
+  if(label) label.textContent=L(PHASE_LABELS[ph.name],state.lang);
+  if(timeLeft) timeLeft.textContent=formatMMSS(Math.max(0,bt.totalSec-bt.elapsedSec));
+}
+function startBreathTimer(key){
+  if(ui.breathTimer || ui.taskTimer) return;
+  const ex=EX_BREATH.find(e=>e.key===key);
+  const total = ui.exerciseDraft[key] ?? ex.min;
+  if(total<=0){ showToast(L(UI.setDurationFirst,state.lang)); return; }
+  ui.breathTimer={key,totalSec:total*60,elapsedSec:0,phaseIndex:0,phaseElapsed:0};
+  render();
+  applyBreathVisuals();
+  ui.breathTimer.intervalId=setInterval(tickBreath,1000);
+}
+function tickBreath(){
+  const bt=ui.breathTimer; if(!bt) return;
+  bt.elapsedSec+=1; bt.phaseElapsed+=1;
+  const phases=BREATH_PHASES[bt.key];
+  if(bt.phaseElapsed>=phases[bt.phaseIndex].sec){ bt.phaseIndex=(bt.phaseIndex+1)%phases.length; bt.phaseElapsed=0; }
+  applyBreathVisuals();
+  if(bt.elapsedSec>=bt.totalSec) finishBreathTimer();
+}
+function finishBreathTimer(){
+  const bt=ui.breathTimer; if(!bt) return;
+  clearInterval(bt.intervalId);
+  const minutesDone=Math.round(bt.elapsedSec/60);
+  ui.breathTimer=null;
+  if(minutesDone>0) logBreathMinutes(bt.key,minutesDone,true); else render();
+}
+function stopBreathTimer(){
+  const bt=ui.breathTimer; if(!bt) return;
+  clearInterval(bt.intervalId);
+  const minutesDone=Math.floor(bt.elapsedSec/60);
+  const key=bt.key;
+  ui.breathTimer=null;
+  if(minutesDone>0) logBreathMinutes(key,minutesDone,false); else render();
+}
+function logBreathMinutes(key,minutes,completed){
+  const ex=EX_BREATH.find(e=>e.key===key);
+  const xp=ex.xp(minutes);
+  const entry={id:`log_${Date.now()}`,text:`${L(ex.name,state.lang)}: ${minutes} ${L(ex.unit,state.lang)}`,statKey:"mind",tier:"exercise",xp,date:new Date().toISOString()};
+  let next=grantXp(state,"mind",xp);
+  next=grantSubStats(next,key,xp);
+  next={...next,logs:[entry,...(state.logs||[])]};
+  next=withCompletion(next);
+  next=achievementCheck(next);
+  setState(next);
+  showToast(state.lang==="ru"?(completed?`Сессия завершена! +${xp} опыта`:`Остановлено — +${xp} опыта`):(completed?`Session complete! +${xp} xp`:`Stopped — +${xp} xp`));
+  maybeMotivate(); render();
+}
+
+/* ============ ACTIONS: level tests ============ */
+function submitTest(statKey){
+  const qs=STAT_TESTS[statKey][state.lang];
+  const answers=qs.map((_,i)=>ui.testAnswers[i]??0);
+  const points=answers.reduce((a,b)=>a+b,0);
+  const baseline=points*15;
+  const current=state.stats[statKey].xp;
+  const newXp=Math.max(current,baseline);
+  const stats={...state.stats,[statKey]:{xp:newXp}};
+  const testsTaken={...state.testsTaken,[statKey]:true};
+  setState({...state,stats,testsTaken});
+  const label=L(STAT_META[statKey].label,state.lang);
+  if(newXp>current) showToast(state.lang==="ru"?`«${label}» откалиброван(а) до уровня ${statLevel(newXp)}`:`${label} calibrated to level ${statLevel(newXp)}`);
+  else showToast(L(UI.alreadyReflects,state.lang));
+  ui.testingStat=null; ui.testAnswers={}; render();
+}
+
+/* ============ ACTIONS: condition ============ */
+function saveCondition(status,note){
+  const prev=state.condition;
+  const history=[...(prev.history||[])];
+  if(prev.status!==status) history.unshift({status:prev.status,note:prev.note,start:prev.since,end:todayStr()});
+  setState({...state,condition:{status,note,since:todayStr(),history:history.slice(0,10)}});
+  const meta=CONDITION_STATUSES.find(s=>s.key===status);
+  showToast(`${L(UI.conditionSaved,state.lang)}: ${meta?meta.emoji:""} ${meta?L(meta.label,state.lang):status}`);
+  render();
+}
+
+/* ============ ACTIONS: bosses ============ */
+function addBoss(templateKey,customName,diffKey){
+  const tmpl=BOSS_TEMPLATES.find(t=>t.key===templateKey);
+  const diff=DIFFICULTIES.find(d=>d.key===diffKey);
+  const name = templateKey==="custom" ? {en:customName||"Custom Boss",ru:customName||"Свой босс"} : tmpl.name;
+  const boss={id:`boss_${Date.now()}`,templateKey,emoji:tmpl.emoji,name,maxHp:diff.hp,hp:diff.hp,defeated:false,createdAt:todayStr(),lastHitDate:null,lastRegenDate:null};
+  setState({...state,bosses:[...state.bosses,boss]});
+  ui.addingBoss=false; ui.drafts.customBossName=""; render();
+}
+function dealBossDamage(id){
+  const dmg=8+Math.floor(Math.random()*11);
+  const bosses=state.bosses.map(b=>{
+    if(b.id!==id||b.defeated) return b;
+    const hp=Math.max(0,b.hp-dmg);
+    return {...b,hp,defeated:hp<=0,lastHitDate:todayStr()};
+  });
+  let next=withCompletion({...state,bosses});
+  next=achievementCheck(next);
+  setState(next);
+  const defeated=bosses.find(b=>b.id===id).defeated;
+  showToast(defeated ? `🏆 ${L(UI.defeated,state.lang)}` : `-${dmg} HP`);
+  maybeMotivate(); render();
+}
+function removeBoss(id){ setState({...state,bosses:state.bosses.filter(b=>b.id!==id)}); render(); }
+
+/* ============ ACTIONS: loot / shop ============ */
+function openChest(tier){
+  const cost=CHEST_COST[tier];
+  if(state.sparks<cost){ showToast(L(UI.notEnough,state.lang)); return; }
+  ui.chestOpening=tier; render();
+  setTimeout(()=>{
+    const pool=LOOT_POOL[tier];
+    const item=pool[Math.floor(Math.random()*pool.length)];
+    let base={...state,sparks:state.sparks-cost};
+    const {next,tipIndex,statKey}=applyLootItem(base,item,state.lang);
+    const record={id:`loot_${Date.now()}`,tier,itemKey:item.key,tipIndex,statKey,date:new Date().toISOString()};
+    let out={...next,lootHistory:[record,...(next.lootHistory||[])]};
+    out=achievementCheck(out);
+    setState(out);
+    ui.chestOpening=null; ui.lastLoot={item,tier,tipIndex,statKey};
+    render();
+  },650);
+}
+function equipTitle(t){ setState({...state,profile:{...state.profile,activeTitle:t}}); render(); }
+function equipAvatar(a){ setState({...state,profile:{...state.profile,avatar:a}}); render(); }
+function claimReward(id,cost,text){
+  if(state.sparks<cost){ showToast(L(UI.notEnough,state.lang)); return; }
+  const rewards={...(state.rewards||{custom:[],claimed:[]})};
+  rewards.claimed=[{id:`cl_${Date.now()}`,text,cost,date:new Date().toISOString()},...(rewards.claimed||[])];
+  let next=achievementCheck({...state,sparks:state.sparks-cost,rewards});
+  setState(next);
+  showToast(state.lang==="ru"?`Награда открыта: ${text}`:`Reward unlocked: ${text}`);
+  render();
+}
+function addCustomReward(text,cost){
+  const c=Math.round(Number(cost));
+  if(!text.trim()||!c||c<=0) return;
+  const rewards={...(state.rewards||{custom:[],claimed:[]})};
+  rewards.custom=[...(rewards.custom||[]),{id:`rw_${Date.now()}`,text:text.trim(),cost:c}];
+  setState({...state,rewards}); ui.drafts.rewardText=""; ui.drafts.rewardCost=""; render();
+}
+function removeCustomReward(id){
+  const rewards={...(state.rewards||{custom:[],claimed:[]})};
+  rewards.custom=(rewards.custom||[]).filter(r=>r.id!==id);
+  setState({...state,rewards}); render();
+}
+
+/* ============ ACTIONS: penalties ============ */
+function assignRandomPenalty(){
+  const t=PENALTY_TEMPLATES[Math.floor(Math.random()*PENALTY_TEMPLATES.length)];
+  const entry={id:`pen_${Date.now()}`,text:L(t,state.lang),date:todayStr()};
+  const penalties={...(state.penalties||{active:[],history:[]})}; penalties.active=[...(penalties.active||[]),entry];
+  setState({...state,penalties}); render();
+}
+function addCustomPenalty(text){
+  if(!text.trim()) return;
+  const entry={id:`pen_${Date.now()}`,text:text.trim(),date:todayStr()};
+  const penalties={...(state.penalties||{active:[],history:[]})}; penalties.active=[...(penalties.active||[]),entry];
+  setState({...state,penalties}); ui.drafts.customPenalty=""; render();
+}
+function completePenalty(id){
+  const penalties={...(state.penalties||{active:[],history:[]})};
+  const item=(penalties.active||[]).find(p=>p.id===id); if(!item) return;
+  penalties.active=(penalties.active||[]).filter(p=>p.id!==id);
+  penalties.history=[{...item,doneDate:todayStr()},...(penalties.history||[])];
+  let next=achievementCheck({...state,penalties});
+  setState(next); showToast(state.lang==="ru"?"Штраф отработан 💪":"Penalty completed 💪"); render();
+}
+function removePenalty(id){
+  const penalties={...(state.penalties||{active:[],history:[]})};
+  penalties.active=(penalties.active||[]).filter(p=>p.id!==id);
+  setState({...state,penalties}); render();
+}
+
+/* ============ ACTIONS: finance ============ */
+function setFinanceTarget(amount){
+  const t=Math.max(0,Number(amount)||0);
+  setState({...state,finance:{...(state.finance||{currency:"₽",contributions:[]}),target:t}});
+  render();
+}
+function clearFinanceTarget(){
+  setState({...state,finance:{...(state.finance||{currency:"₽",contributions:[]}),target:0}});
+  render();
+}
+function addContribution(amount){
+  const amt=Number(amount); if(!amt) return;
+  const entry={id:`fin_${Date.now()}`,amount:amt,date:new Date().toISOString()};
+  const finance={...(state.finance||{target:0,currency:"₽",contributions:[]})};
+  finance.contributions=[entry,...(finance.contributions||[])];
+  let next={...state,finance};
+  if(amt>0){ next=grantXp(next,"finance",10); next=withCompletion(next); }
+  next=achievementCheck(next);
+  setState(next);
+  showToast(state.lang==="ru"?`${amt>0?"+":""}${amt} ${finance.currency} записано`:`${amt>0?"+":""}${amt} ${finance.currency} logged`);
+  if(amt>0) maybeMotivate();
+  render();
+}
+function deleteContribution(id){
+  const finance={...(state.finance||{target:0,currency:"₽",contributions:[]})};
+  const entry=(finance.contributions||[]).find(c=>c.id===id); if(!entry) return;
+  finance.contributions=(finance.contributions||[]).filter(c=>c.id!==id);
+  let stats=state.stats, charXP=state.charXP;
+  if(entry.amount>0){ stats=addXpToStat(stats,"finance",-10); charXP=Math.max(0,charXP-10); }
+  setState({...state,stats,charXP,finance});
+  render();
+}
+
+/* ============ ACTIONS: sync (export / import — no server, manual transfer) ============ */
+function exportStateFile(){
+  const json=JSON.stringify(state,null,0);
+  const blob=new Blob([json],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download="quest-life-backup.json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportSyncCode(){
+  const json=JSON.stringify(state);
+  let code;
+  try{ code=btoa(unescape(encodeURIComponent(json))); }catch(e){ code=null; }
+  if(!code){ showToast(state.lang==="ru"?"Не удалось создать код":"Could not create a code"); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(
+      ()=>showToast(state.lang==="ru"?"Код скопирован — вставьте его на другом устройстве":"Code copied — paste it on your other device"),
+      ()=>{ ui.syncCodeShown=code; render(); }
+    );
+  } else { ui.syncCodeShown=code; render(); }
+}
+function importFromJson(jsonStr){
+  try{
+    const parsed=JSON.parse(jsonStr);
+    if(!parsed || typeof parsed!=="object" || !parsed.stats) throw new Error("bad shape");
+    setState({...defaultState(),...parsed});
+    ui.drafts.importCode=""; ui.syncCodeShown=null;
+    showToast(state.lang==="ru"?"Прогресс импортирован":"Progress imported");
+    render();
+  }catch(e){
+    showToast(state.lang==="ru"?"Не удалось прочитать данные":"Could not read this data");
+  }
+}
+function importFromCode(code){
+  const trimmed=(code||"").trim();
+  if(!trimmed) return;
+  try{ importFromJson(decodeURIComponent(escape(atob(trimmed)))); }
+  catch(e){ showToast(state.lang==="ru"?"Неверный код синхронизации":"Invalid sync code"); }
+}
+
+/* ============ ACTIONS: misc ============ */
+function saveName(v){ setState({...state,profile:{...state.profile,name:v.trim()||state.profile.name}}); ui.editingName=false; render(); }
+function toggleLang(){ setState({...state,lang:state.lang==="ru"?"en":"ru"}); render(); }
+function resetProgress(){
+  if(!ui.resetArmed){ ui.resetArmed=true; render(); setTimeout(()=>{ui.resetArmed=false; render();},3000); return; }
+  const lang=state.lang; setState({...defaultState(),lang}); ui.resetArmed=false; showToast(L(UI.progressReset,lang)); render();
+}
+
+/* ============ RENDER ============ */
+const root=document.getElementById("app");
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function renderRadar(lang){
+  const cx=110,cy=100,R=78;
+  const keys=Object.keys(STAT_META);
+  const maxV=6;
+  const pts=keys.map((k,i)=>{
+    const ang=-Math.PI/2 + i*(2*Math.PI/keys.length);
+    const v=Math.min(maxV,statLevel(state.stats[k].xp));
+    const r=(v/maxV)*R;
+    return [cx+r*Math.cos(ang), cy+r*Math.sin(ang)];
+  });
+  const axisPts=keys.map((k,i)=>{ const ang=-Math.PI/2 + i*(2*Math.PI/keys.length); return [cx+R*Math.cos(ang),cy+R*Math.sin(ang),k,ang]; });
+  const rings=[0.33,0.66,1].map(f=>{
+    const p=keys.map((k,i)=>{ const ang=-Math.PI/2+i*(2*Math.PI/keys.length); return `${cx+R*f*Math.cos(ang)},${cy+R*f*Math.sin(ang)}`; }).join(" ");
+    return `<polygon points="${p}" fill="none" stroke="rgba(255,255,255,.12)"/>`;
+  }).join("");
+  const spokes=axisPts.map(p=>`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="rgba(255,255,255,.1)"/>`).join("");
+  const labels=axisPts.map(p=>{
+    const lx=cx+(R+16)*Math.cos(p[3]), ly=cy+(R+16)*Math.sin(p[3]);
+    return `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle">${esc(L(STAT_META[p[2]].label,lang))}</text>`;
+  }).join("");
+  const poly=pts.map(p=>p.join(",")).join(" ");
+  return `<svg viewBox="0 0 220 200" width="100%" height="220">${rings}${spokes}<polygon points="${poly}" fill="rgba(201,162,39,.35)" stroke="var(--gold)" stroke-width="2"/>${labels}</svg>`;
+}
+
+function renderHeader(){
+  const lang=state.lang;
+  const level=charLevel(state.charXP), prog=charProgress(state.charXP);
+  const streak=state.quests.reduce((m,q)=>Math.max(m,q.streak),0);
+  const nextTxt = lang==="ru" ? `До след. уровня: ${charRemainingToNext(state.charXP)}` : `Next level in ${charRemainingToNext(state.charXP)}`;
+  return `
+  <div class="header">
+    <div class="row">
+      <div class="avatar">${state.profile.avatar}</div>
+      <div style="flex:1;min-width:0;">
+        ${ui.editingName ? `<input id="nameInput" type="text" value="${esc(state.profile.name)}" style="font-size:16px;"/>`
+          : `<button class="name-btn display" data-action="edit-name">${esc(state.profile.name)} ✎</button>`}
+        <div class="mono muted" style="font-size:11px;">${L(UI.levelWord,lang)} ${level} · ${L(UI.wayfarer,lang)}${state.profile.activeTitle?` · "${esc(state.profile.activeTitle)}"`:""}</div>
+      </div>
+      <button class="langbtn" data-action="lang">🌐 ${lang==="ru"?"EN":"RU"}</button>
+    </div>
+    <div class="row" style="margin-top:8px;justify-content:space-between;">
+      <span class="mono gold" style="font-size:12px;">🔥 ${streak} ${L(UI.bestStreak,lang)}</span>
+      <span class="mono gold" style="font-size:12px;">✨ ${state.sparks} ${L(UI.sparksLabel,lang)}</span>
+    </div>
+    <div style="margin-top:8px;">
+      <div class="row mono muted" style="justify-content:space-between;font-size:10px;margin-bottom:4px;">
+        <span>${L(UI.xpLabel,lang)} ${state.charXP}</span><span>${nextTxt}</span>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:${prog*100}%;background:var(--gold);"></div></div>
+    </div>
+  </div>`;
+}
+function renderTabs(){
+  const lang=state.lang;
+  return `<div class="tabs">${TAB_ORDER.map(t=>`<button class="tab-chip ${ui.tab===t?"active":""}" data-action="tab" data-tab="${t}">${TAB_ICONS[t]} ${esc(L(UI.tabs[t],lang))}</button>`).join("")}</div>`;
+}
+
+function renderOverview(){
+  const lang=state.lang;
+  let html=`<div class="card"><div class="card-title">${L(UI.compass,lang)}</div>${renderRadar(lang)}</div>`;
+  Object.entries(STAT_META).forEach(([key,meta])=>{
+    const st=state.stats[key], lvl=statLevel(st.xp);
+    html+=`<div class="card">
+      <div class="stat-row"><span>${meta.emoji}</span><span style="flex:1;">${L(meta.label,lang)}</span><span class="mono muted" style="font-size:12px;">${lang==="ru"?"Ур.":"Lv"} ${lvl}</span></div>
+      <div class="bar"><div class="bar-fill" style="width:${statProgress(st.xp)*100}%;background:${meta.color};"></div></div>
+      <button class="mono muted" data-action="toggle-test" data-stat="${key}" style="background:none;border:none;font-size:10px;margin-top:6px;display:flex;align-items:center;gap:4px;">🧪 ${state.testsTaken[key]?L(UI.retakeTest,lang):L(UI.takeTest,lang)}</button>
+      ${ui.testingStat===key ? renderTest(key,meta) : ""}
+    </div>`;
+  });
+  html+=renderSubStats();
+  return html;
+}
+function renderSubStats(){
+  const lang=state.lang;
+  const groups={};
+  Object.entries(SUB_STATS).forEach(([key,meta])=>{ (groups[meta.parent]=groups[meta.parent]||[]).push([key,meta]); });
+  let html=`<div class="card"><div class="card-title">${lang==="ru"?"Под-навыки":"Sub-skills"}</div>`;
+  Object.entries(groups).forEach(([parent,list])=>{
+    html+=`<div class="muted" style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px;">${L(STAT_META[parent].label,lang)}</div>`;
+    list.forEach(([key,meta])=>{
+      const xp=(state.subStats&&state.subStats[key]&&state.subStats[key].xp)||0;
+      const lvl=statLevel(xp);
+      html+=`<div style="margin-bottom:8px;">
+        <div class="row" style="justify-content:space-between;font-size:12px;margin-bottom:3px;"><span>${meta.emoji} ${L(meta.label,lang)}</span><span class="mono muted">${lang==="ru"?"Ур.":"Lv"} ${lvl}</span></div>
+        <div class="bar"><div class="bar-fill" style="width:${statProgress(xp)*100}%;background:${STAT_META[parent].color};"></div></div>
+      </div>`;
+    });
+  });
+  html+=`<div class="muted" style="font-size:10px;margin-top:2px;">${lang==="ru"?"Растут автоматически от связанных упражнений в разделе «Тренировка».":"Grow automatically from related exercises in the Train tab."}</div></div>`;
+  return html;
+}
+function renderTest(key,meta){
+  const lang=state.lang;
+  const qs=STAT_TESTS[key][lang];
+  return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);">
+    ${qs.map((q,qi)=>`<div style="margin-bottom:8px;">
+      <div style="font-size:12px;margin-bottom:4px;">${esc(q[0])}</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+        ${q[1].map((opt,oi)=>`<button class="chip" data-action="test-answer" data-q="${qi}" data-o="${oi}" style="${ui.testAnswers[qi]===oi?`background:${meta.color};border-color:${meta.color};color:#fff;`:`border-color:${meta.color};color:${meta.color};`}">${esc(opt)}</button>`).join("")}
+      </div></div>`).join("")}
+    <button class="btn btn-gold btn-block" data-action="submit-test" data-stat="${key}">${L(UI.seeMyLevel,lang)}</button>
+  </div>`;
+}
+
+function renderBreathTimerUI(){
+  const lang=state.lang; const bt=ui.breathTimer;
+  const remain=Math.max(0,bt.totalSec-bt.elapsedSec);
+  return `<div style="text-align:center;padding:6px 0 4px;">
+    <div id="breathCircle" class="breath-circle"></div>
+    <div id="breathPhaseLabel" class="display" style="font-size:16px;margin-top:6px;"></div>
+    <div id="breathTimeLeft" class="mono gold" style="font-size:13px;margin-top:2px;">${formatMMSS(remain)}</div>
+    <button class="btn btn-ghost" style="margin-top:8px;" data-action="breath-stop">${L(UI.stopTimer,lang)}</button>
+  </div>`;
+}
+function renderSliderGroup(list,group,title){
+  const lang=state.lang;
+  return `<div class="card"><div class="card-title">${title}</div>
+    ${list.map(ex=>{
+      const expanded=!!ui.expandedEx[ex.key];
+      const v = ui.exerciseDraft[ex.key] ?? ex.min;
+      const tier = tierFor(ex.key,v);
+      const isBreath = group==="breath";
+      const timerActive = ui.breathTimer && ui.breathTimer.key===ex.key;
+      let body="";
+      if(expanded){
+        if(timerActive){
+          body=renderBreathTimerUI();
+        } else {
+          body=`
+            <div class="row" style="gap:8px;margin-top:6px;">
+              <input type="range" style="flex:1;" id="slider_${ex.key}" min="${ex.min}" max="${ex.max}" step="${ex.step}" value="${v}" data-exkey="${ex.key}" data-group="${group}"/>
+              <input type="number" id="num_${ex.key}" min="${ex.min}" max="${ex.max}" step="${ex.step}" value="${v}" data-exkey="${ex.key}" data-group="${group}" style="width:66px;flex-shrink:0;"/>
+            </div>
+            <div class="muted" style="font-size:10px;margin:5px 0;">${L(ex.unit,lang)} · ${L(ex.howto,lang)}</div>
+            ${EXERCISE_SVG[ex.key]?`<div style="margin:6px 0;opacity:.9;">${EXERCISE_SVG[ex.key]}</div>`:""}
+            <div class="row" style="gap:8px;">
+              ${isBreath?`<button class="btn btn-gold" style="flex:1;" data-action="breath-start" data-exkey="${ex.key}">▶ ${L(UI.guidedTimer,lang)}</button>`:""}
+              <button class="btn btn-outline" style="flex:1;" data-action="log-exercise" data-exkey="${ex.key}" data-group="${group}">${L(UI.logExercise,lang)}</button>
+            </div>`;
+        }
+      }
+      return `<div class="slider-row">
+        <button class="expand-head" data-action="toggle-expand" data-exkey="${ex.key}">
+          <div class="slider-head"><span>${expanded?"▾":"▸"} ${L(ex.name,lang)}</span><span class="slider-val">+${ex.xp(v)}xp${tier?` · ${L(tier,lang)}`:""}</span></div>
+        </button>
+        ${body}
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+function renderTrain(){
+  const lang=state.lang;
+  return renderSliderGroup(EX_HEALTH,"health",L(UI.train,lang)) + renderSliderGroup(EX_MIND,"mind",L(UI.trainMind,lang)) + renderSliderGroup(EX_BREATH,"breath",L(UI.trainBreath,lang));
+}
+
+function renderQuestTimerRow(q){
+  const lang=state.lang;
+  const active=ui.taskTimer && ui.taskTimer.questId===q.id;
+  if(active){
+    const remain=Math.max(0,ui.taskTimer.totalSec-ui.taskTimer.elapsedSec);
+    return `<div class="row" style="justify-content:space-between;margin-top:6px;">
+      <span class="mono" style="font-size:11px;">⏱ <span id="taskTimerLeft">${formatMMSS(remain)}</span></span>
+      <button class="btn btn-ghost btn-sm" data-action="task-stop">${L(UI.stopTimer,lang)}</button>
+    </div>`;
+  }
+  return `<div class="row" style="gap:6px;margin-top:6px;align-items:center;">
+    <span style="font-size:11px;">⏱</span>
+    <input type="number" id="taskMin_${q.id}" min="1" value="10" style="width:44px;font-size:12px;"/>
+    <span class="muted" style="font-size:11px;">${L(UI.minutesShort,lang)}</span>
+    <button class="btn btn-outline btn-sm" data-action="task-start" data-id="${q.id}">${L(UI.startTimer,lang)}</button>
+  </div>`;
+}
+function renderQuestCard(q,i){
+  const lang=state.lang; const keys=questStatKeys(q); const metas=keys.map(k=>STAT_META[k]); const meta=metas[0]; const rot=i%3===0?-0.6:i%3===1?0.5:0; const title=questTitle(q,lang);
+  const statChips=metas.map(m=>`<span style="color:${m.color};">● ${L(m.label,lang)}</span>`).join(" ");
+  if(q.term==="long"){
+    const pct=q.progress/q.target;
+    return `<div class="quest-note" style="transform:rotate(${rot}deg);">
+      <div class="row" style="justify-content:space-between;">
+        <div style="font-size:14px;${q.completed?"text-decoration:line-through;opacity:.6;":""}">${esc(title)}${q.completed?" 🏆":""}</div>
+        <button data-action="remove-quest" data-id="${q.id}" style="background:none;border:none;color:#5A5142;">✕</button>
+      </div>
+      <div class="row" style="gap:8px;margin:6px 0;">
+        <div class="bar" style="flex:1;height:7px;"><div class="bar-fill" style="width:${pct*100}%;background:${meta.color};"></div></div>
+        <span class="mono" style="font-size:10px;">${q.progress}/${q.target}</span>
+      </div>
+      <div class="meta">
+        ${statChips}<span>+${q.xpReward}xp</span>
+        <span style="flex:1;"></span>
+        <button data-action="goal-dec" data-id="${q.id}" style="width:22px;height:22px;border-radius:50%;border:1px solid ${meta.color};background:none;" ${q.progress<=0?"disabled":""}>−</button>
+        <button data-action="goal-inc" data-id="${q.id}" style="width:22px;height:22px;border-radius:50%;border:none;background:${meta.color};color:#fff;" ${q.completed?"disabled":""}>+</button>
+      </div>
+    </div>`;
+  }
+  const expanded=!!ui.expandedEx[`q_${q.id}`];
+  if(q.progressGoal){
+    const key=`q_${q.id}`;
+    const val = ui.exerciseDraft[key] ?? q.periodProgress ?? 0;
+    const target=q.progressGoal.target;
+    return `<div class="quest-note" style="transform:rotate(${rot}deg);">
+      <button class="expand-head" data-action="toggle-expand" data-exkey="${key}">
+        <div class="row" style="justify-content:space-between;">
+          <div style="font-size:14px;${q.completedPeriod?"opacity:.6;":""}">${expanded?"▾":"▸"} ${esc(title)}${q.completedPeriod?" ✓":""}</div>
+        </div>
+      </button>
+      <div class="row" style="gap:8px;margin:6px 0 4px;">
+        <input type="range" style="flex:1;" id="slider_${key}" min="0" max="${target}" step="1" value="${val}" data-exkey="${key}" data-group="quest"/>
+        <input type="number" id="num_${key}" min="0" max="${target}" step="1" value="${val}" data-exkey="${key}" data-group="quest" style="width:56px;flex-shrink:0;"/>
+      </div>
+      <div class="meta" id="sliderlabel_${key}">${val}/${target} ${L(q.progressGoal.unit,lang)} · +${Math.round(q.xpReward*val/target)}xp</div>
+      <div class="row" style="justify-content:space-between;margin-top:6px;">
+        <span class="meta">${statChips}${q.streak>0?` · 🔥${q.streak}`:""}</span>
+        <div class="row" style="gap:6px;">
+          <button class="btn btn-outline btn-sm" data-action="save-progress" data-id="${q.id}">${L(UI.save,lang)}</button>
+          <button data-action="remove-quest" data-id="${q.id}" style="background:none;border:none;color:#5A5142;">✕</button>
+        </div>
+      </div>
+      ${expanded?renderQuestTimerRow(q):""}
+    </div>`;
+  }
+  return `<div class="quest-note" style="transform:rotate(${rot}deg);">
+    <div class="row">
+      <button class="check-circle" data-action="toggle-quest" data-id="${q.id}" style="border-color:${meta.color};background:${q.completedPeriod?meta.color:"transparent"};">${q.completedPeriod?"✓":""}</button>
+      <button class="expand-head" data-action="toggle-expand" data-exkey="q_${q.id}" style="flex:1;min-width:0;">
+        <div style="font-size:14px;${q.completedPeriod?"text-decoration:line-through;opacity:.6;":""}">${expanded?"▾":"▸"} ${esc(title)}</div>
+        <div class="meta">${statChips}<span>+${q.xpReward}xp</span>${q.streak>0?`<span>🔥${q.streak}</span>`:""}</div>
+      </button>
+      <button data-action="remove-quest" data-id="${q.id}" style="background:none;border:none;color:#5A5142;">✕</button>
+    </div>
+    ${expanded?renderQuestTimerRow(q):""}
+  </div>`;
+}
+function renderQuests(){
+  const lang=state.lang;
+  const visible=state.quests.filter(q=>q.term===ui.questFilter);
+  let html=`<div class="row" style="gap:6px;margin-bottom:6px;">${Object.entries(TERM_META).map(([k,m])=>`<button class="chip ${ui.questFilter===k?"active":""}" data-action="quest-filter" data-term="${k}">${L(m.label,lang)}</button>`).join("")}</div>
+  <div class="muted" style="font-size:11px;margin-bottom:10px;">${L(TERM_META[ui.questFilter].hint,lang)}</div>`;
+  if(visible.length===0) html+=`<div class="muted" style="text-align:center;padding:24px 0;font-size:12px;">${L(UI.noQuests,lang)}</div>`;
+  html+=visible.map((q,i)=>renderQuestCard(q,i)).join("");
+  if(ui.addingQuest){
+    html+=`<div class="card">
+      <input type="text" id="newQuestTitle" placeholder="${esc(L(UI.questPlaceholder,lang))}" value="${esc(ui.drafts.newQuestTitle)}" style="margin-bottom:8px;"/>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">${Object.entries(TERM_META).map(([k,m])=>`<button class="chip ${ui.newQuest.term===k?"active":""}" data-action="nq-term" data-term="${k}">${L(m.label,lang)}</button>`).join("")}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:4px;">${Object.entries(STAT_META).map(([k,m])=>`<button class="chip" data-action="nq-stat" data-stat="${k}" style="${ui.newQuest.statKeys.includes(k)?`background:${m.color};border-color:${m.color};color:#fff;`:`border-color:${m.color};color:${m.color};`}">${L(m.label,lang)}</button>`).join("")}</div>
+      <div class="muted" style="font-size:10px;margin-bottom:8px;">${lang==="ru"?"Можно выбрать несколько — опыт разделится между ними":"Pick several — XP will be split between them"}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">${EFFORT_TIERS.map(t=>`<button class="chip ${ui.newQuest.effort===t.key?"active":""}" data-action="nq-effort" data-effort="${t.key}">${L(t.label,lang)} · ${t.xp}xp</button>`).join("")}</div>
+      ${ui.newQuest.term==="long"?`<div class="row muted" style="font-size:12px;gap:8px;margin-bottom:8px;"><span>${L(UI.repsToFinish,lang)}</span><input type="number" id="nqTarget" min="1" value="10" style="width:60px;"/></div>`:`
+      <button class="chip ${ui.newQuest.quantify?"active":""}" data-action="nq-quantify" style="margin-bottom:8px;">${L(UI.trackByCount,lang)}</button>
+      ${ui.newQuest.quantify?`<div class="row" style="gap:8px;margin-bottom:8px;">
+        <input type="number" id="nqQTarget" min="1" placeholder="${esc(L(UI.targetNumber,lang))}" value="${esc(ui.drafts.nqQTarget)}" style="flex:1;"/>
+        <input type="text" id="nqQUnit" placeholder="${esc(L(UI.unitPlaceholder,lang))}" value="${esc(ui.drafts.nqQUnit)}" style="flex:1;"/>
+      </div>`:""}`}
+      <div class="row" style="gap:8px;"><button class="btn btn-gold" style="flex:1;" data-action="submit-quest">${L(UI.addQuest,lang)}</button><button class="btn btn-ghost" data-action="cancel-quest">${L(UI.cancel,lang)}</button></div>
+    </div>`;
+  } else {
+    html+=`<button class="btn btn-outline btn-block" data-action="show-add-quest">+ ${L(UI.addOwnQuest,lang)}</button>`;
+  }
+  return html;
+}
+
+function renderLog(){
+  const lang=state.lang;
+  let html=`<div class="card muted" style="font-size:12px;">${L(UI.logIntro,lang)}</div>
+  <div class="card">
+    <input type="text" id="logText" placeholder="${esc(L(UI.logPlaceholder,lang))}" value="${esc(ui.drafts.logText)}" style="margin-bottom:8px;"/>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">${Object.entries(STAT_META).map(([k,m])=>`<button class="chip" data-action="log-stat" data-stat="${k}" style="${ui.logStat===k?`background:${m.color};border-color:${m.color};color:#fff;`:`border-color:${m.color};color:${m.color};`}">${L(m.label,lang)}</button>`).join("")}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">${EFFORT_TIERS.map(t=>`<button class="chip ${ui.logEffort===t.key?"active":""}" data-action="log-effort" data-effort="${t.key}">${L(t.label,lang)} · ${t.xp}xp</button>`).join("")}</div>
+    <button class="btn btn-gold btn-block" data-action="submit-log">${L(UI.logIt,lang)}</button>
+  </div>`;
+  const logs=state.logs||[];
+  if(logs.length===0) html+=`<div class="muted" style="text-align:center;padding:16px 0;font-size:12px;">${L(UI.nothingLogged,lang)}</div>`;
+  html+=logs.map(l=>{
+    const meta=STAT_META[l.statKey];
+    return `<div class="card row" style="padding:10px 12px;">
+      <span>${meta.emoji}</span>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;">${esc(l.text)}</div>
+        <div class="mono muted" style="font-size:10px;">${L(meta.label,lang)} · +${l.xp}xp · ${new Date(l.date).toLocaleDateString(lang==="ru"?"ru-RU":"en-US")}</div>
+      </div>
+      <button data-action="delete-log" data-id="${l.id}" style="background:none;border:none;color:var(--muted);">🗑</button>
+    </div>`;
+  }).join("");
+  return html;
+}
+
+function renderCondition(){
+  const lang=state.lang; const c=state.condition;
+  let html=`<div class="card"><div class="card-title">${L(UI.condition,lang)}</div>
+    <div class="row" style="gap:8px;">${CONDITION_STATUSES.map(s=>`<button class="status-btn ${c.status===s.key?"active":""}" data-action="pick-status" data-status="${s.key}"><div style="font-size:20px;">${s.emoji}</div><div style="font-size:11px;margin-top:4px;">${L(s.label,lang)}</div></button>`).join("")}</div>
+    <input type="text" id="conditionNote" placeholder="${esc(L(UI.conditionNote,lang))}" value="${esc(c.note||"")}" style="margin-top:12px;"/>
+    <button class="btn btn-gold btn-block" style="margin-top:10px;" data-action="save-condition">${L(UI.saveStatus,lang)}</button>
+    ${c.status!=="healthy"?`<div class="muted" style="font-size:11px;margin-top:10px;">${L(UI.conditionActiveNote,lang)}<br/><br/>${L(UI.recoveryTips,lang)}</div>`:""}
+  </div>`;
+  if((c.history||[]).length){
+    html+=`<div class="card"><div class="card-title">${L(UI.conditionHistory,lang)}</div>
+      ${c.history.map(h=>{ const s=CONDITION_STATUSES.find(x=>x.key===h.status); return `<div class="row" style="font-size:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);"><span>${s?s.emoji:"•"}</span><span style="flex:1;">${s?L(s.label,lang):h.status}${h.note?` — ${esc(h.note)}`:""}</span><span class="muted mono" style="font-size:10px;">${h.start} → ${h.end}</span></div>`; }).join("")}
+    </div>`;
+  }
+  return html;
+}
+
+function renderBosses(){
+  const lang=state.lang;
+  let html="";
+  const active=(state.bosses||[]).filter(b=>!b.defeated);
+  const defeated=(state.bosses||[]).filter(b=>b.defeated);
+  if(active.length===0 && !ui.addingBoss) html+=`<div class="card muted" style="text-align:center;font-size:12px;">${L(UI.noBosses,lang)}</div>`;
+  active.forEach(b=>{
+    const pct=b.hp/b.maxHp;
+    html+=`<div class="boss-card">
+      <div class="row" style="justify-content:space-between;">
+        <div class="row"><span style="font-size:22px;">${b.emoji}</span><span style="font-size:15px;">${esc(b.name[lang]||b.name.en)}</span></div>
+        <button data-action="remove-boss" data-id="${b.id}" style="background:none;border:none;color:var(--muted);">✕</button>
+      </div>
+      <div class="boss-hp"><div class="boss-hp-fill" style="width:${pct*100}%;"></div></div>
+      <div class="row" style="justify-content:space-between;">
+        <span class="mono muted" style="font-size:11px;">${b.hp} / ${b.maxHp} HP</span>
+        <button class="btn btn-outline" data-action="boss-hit" data-id="${b.id}">⚔️ ${L(UI.logWin,lang)}</button>
+      </div>
+    </div>`;
+  });
+  if(ui.addingBoss){
+    html+=`<div class="card">
+      <div class="card-title">${L(UI.chooseBoss,lang)}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;">${BOSS_TEMPLATES.map(t=>`<button class="chip ${ui.bossPick===t.key?"active":""}" data-action="boss-pick" data-key="${t.key}">${t.emoji} ${L(t.name,lang)}</button>`).join("")}</div>
+      ${ui.bossPick==="custom"?`<input type="text" id="customBossName" placeholder="${esc(L(UI.customBossName,lang))}" value="${esc(ui.drafts.customBossName)}" style="margin-bottom:8px;"/>`:""}
+      <div class="card-title" style="margin-top:4px;">${L(UI.difficulty,lang)}</div>
+      <div class="row" style="gap:6px;margin-bottom:10px;">${DIFFICULTIES.map(d=>`<button class="chip ${ui.bossDiff===d.key?"active":""}" data-action="boss-diff" data-key="${d.key}">${L(d.label,lang)} (${d.hp})</button>`).join("")}</div>
+      <div class="row" style="gap:8px;"><button class="btn btn-gold" style="flex:1;" data-action="submit-boss">${L(UI.startBattle,lang)}</button><button class="btn btn-ghost" data-action="cancel-boss">${L(UI.cancel,lang)}</button></div>
+    </div>`;
+  } else {
+    html+=`<button class="btn btn-outline btn-block" data-action="show-add-boss">+ ${L(UI.addBoss,lang)}</button>`;
+  }
+  if(defeated.length){
+    html+=`<div class="card"><div class="card-title">🏆 ${L(UI.defeated,lang)}</div>${defeated.map(b=>`<div class="row" style="font-size:13px;padding:4px 0;"><span>${b.emoji}</span><span>${esc(b.name[lang]||b.name.en)}</span></div>`).join("")}</div>`;
+  }
+  return html;
+}
+
+function renderShop(){
+  const lang=state.lang;
+  const all=[...DEFAULT_REWARDS.map(r=>({...r,custom:false})), ...((state.rewards&&state.rewards.custom)||[]).map(r=>({...r,custom:true}))];
+  let html=all.map(r=>{
+    const text = r.custom ? r.text : L({en:r.en,ru:r.ru},lang);
+    const id = r.custom ? r.id : r.key;
+    return `<div class="card row">
+      <div style="flex:1;font-size:13px;">${esc(text)}</div>
+      <span class="mono muted" style="font-size:11px;margin-right:8px;">${r.cost}✨</span>
+      <button class="btn btn-outline" data-action="claim-reward" data-id="${id}" data-cost="${r.cost}" data-text="${esc(text)}" ${state.sparks<r.cost?"disabled":""}>${L(UI.claim,lang)}</button>
+      ${r.custom?`<button data-action="remove-reward" data-id="${r.id}" style="background:none;border:none;color:var(--muted);margin-left:6px;">✕</button>`:""}
+    </div>`;
+  }).join("");
+  html+=`<div class="card">
+    <input type="text" id="rewardText" placeholder="${esc(L(UI.rewardPlaceholder,lang))}" value="${esc(ui.drafts.rewardText)}" style="margin-bottom:8px;"/>
+    <input type="number" id="rewardCost" placeholder="${esc(L(UI.costSparks,lang))}" value="${esc(ui.drafts.rewardCost)}" style="margin-bottom:8px;"/>
+    <button class="btn btn-gold btn-block" data-action="add-reward">${L(UI.addReward,lang)}</button>
+  </div>`;
+  const claimed=(state.rewards&&state.rewards.claimed)||[];
+  if(claimed.length) html+=`<div class="card"><div class="card-title">${L(UI.claimedHistory,lang)}</div>${claimed.slice(0,8).map(c=>`<div class="row" style="font-size:12px;padding:4px 0;"><span style="flex:1;">${esc(c.text)}</span><span class="mono muted" style="font-size:10px;">${new Date(c.date).toLocaleDateString(lang==="ru"?"ru-RU":"en-US")}</span></div>`).join("")}</div>`;
+  return html;
+}
+function catalogItemText(item,lang){
+  if(item.effect==="xp") return lang==="ru"?`+${item.amount} опыта в случайную характеристику`:`+${item.amount} XP to a random stat`;
+  if(item.effect==="title") return `🏷️ ${item.title[lang]}`;
+  if(item.effect==="avatar") return `${item.avatar} ${lang==="ru"?"новый аватар":"new avatar"}`;
+  if(item.effect==="info") return lang==="ru"?"💡 Случайный совет по саморазвитию":"💡 A random self-development tip";
+  return L(item.label,lang);
+}
+function renderCatalog(){
+  const lang=state.lang;
+  const tierNames={common:{en:"Common chest",ru:"Обычный сундук"},rare:{en:"Rare chest",ru:"Редкий сундук"},legendary:{en:"Legendary chest",ru:"Легендарный сундук"}};
+  const tierColors={common:"var(--muted)",rare:"#4E8FCB",legendary:"var(--gold)"};
+  let html="";
+  ["common","rare","legendary"].forEach(tier=>{
+    html+=`<div class="card"><div class="card-title" style="color:${tierColors[tier]};">${L(tierNames[tier],lang)} · ${CHEST_COST[tier]}✨</div>`;
+    const seen=new Set();
+    LOOT_POOL[tier].forEach(item=>{
+      const desc=catalogItemText(item,lang);
+      const dupKey=item.effect+"|"+desc;
+      if(seen.has(dupKey)) return; seen.add(dupKey);
+      const owned=(state.lootHistory||[]).some(h=>h.itemKey===item.key && h.tier===tier);
+      html+=`<div class="row" style="font-size:12px;padding:4px 0;opacity:${owned?1:.55};"><span style="flex:1;">${desc}</span>${owned?`<span class="gold" style="font-size:10px;">✓</span>`:""}</div>`;
+    });
+    html+="</div>";
+  });
+  html+=`<div class="card"><div class="card-title">${L(UI.shop,lang)}</div>`;
+  const allRewards=[...DEFAULT_REWARDS.map(r=>({...r,custom:false})), ...((state.rewards&&state.rewards.custom)||[]).map(r=>({...r,custom:true}))];
+  allRewards.forEach(r=>{
+    const text=r.custom?r.text:L({en:r.en,ru:r.ru},lang);
+    html+=`<div class="row" style="font-size:12px;padding:4px 0;"><span style="flex:1;">${esc(text)}</span><span class="mono muted">${r.cost}✨</span></div>`;
+  });
+  html+="</div>";
+  return html;
+}
+function renderLoot(){
+  const lang=state.lang;
+  let html=`<div class="card row" style="justify-content:center;font-size:15px;">✨ <span class="mono gold" style="margin-left:6px;">${state.sparks}</span> <span class="muted" style="margin-left:6px;">${L(UI.sparksLabel,lang)}</span></div>`;
+  html+=`<div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap;"><button class="chip ${ui.lootView==="chests"?"active":""}" data-action="loot-view" data-view="chests">${L(UI.chests,lang)}</button><button class="chip ${ui.lootView==="shop"?"active":""}" data-action="loot-view" data-view="shop">${L(UI.shop,lang)}</button><button class="chip ${ui.lootView==="catalog"?"active":""}" data-action="loot-view" data-view="catalog">${L(UI.catalog,lang)}</button></div>`;
+  if(ui.lootView==="shop"){ html+=renderShop(); return html; }
+  if(ui.lootView==="catalog"){ html+=renderCatalog(); return html; }
+
+  html+=`<div class="grid2">`;
+  ["common","rare","legendary"].forEach(tier=>{
+    const cost=CHEST_COST[tier];
+    const icon = tier==="common"?"📦":tier==="rare"?"🎁":"🏆";
+    html+=`<div class="chest ${tier} ${ui.chestOpening===tier?"shaking":""}">
+      <div class="icon">${icon}</div>
+      <div style="font-size:12px;text-transform:capitalize;margin-top:6px;">${tier}</div>
+      <div class="mono muted" style="font-size:11px;margin:4px 0 8px;">${cost} ✨</div>
+      <button class="btn btn-gold" style="width:100%;" data-action="open-chest" data-tier="${tier}" ${state.sparks<cost?"disabled":""}>${L(UI.openChest,lang)}</button>
+    </div>`;
+  });
+  html+=`</div>`;
+  if(ui.lastLoot){
+    const {item,tier,tipIndex,statKey}=ui.lastLoot;
+    html=`<div class="loot-reveal ${tier}">${lootRevealText(item,lang,tipIndex,statKey)}</div>` + html;
+  }
+  if((state.profile.titles||[]).length || (state.profile.avatars||[]).length>1){
+    html+=`<div class="card"><div class="card-title">${L(UI.yourTitles,lang)}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;">${(state.profile.titles||[]).length? state.profile.titles.map(t=>`<button class="chip ${state.profile.activeTitle===t?"active":""}" data-action="equip-title" data-title="${esc(t)}">${esc(t)}</button>`).join("") : `<span class="muted" style="font-size:12px;">${L(UI.noneYet,lang)}</span>`}</div>
+      <div class="card-title" style="margin-top:12px;">${L(UI.yourAvatars,lang)}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;">${state.profile.avatars.map(a=>`<button data-action="equip-avatar" data-avatar="${a}" style="font-size:20px;background:${state.profile.avatar===a?"var(--panelAlt)":"none"};border:1px solid ${state.profile.avatar===a?"var(--gold)":"transparent"};border-radius:8px;padding:4px 8px;">${a}</button>`).join("")}</div>
+    </div>`;
+  }
+  const hist=state.lootHistory||[];
+  if(hist.length){
+    html+=`<div class="card"><div class="card-title">${L(UI.lootHistory,lang)}</div>${hist.slice(0,8).map(h=>{
+      const item=[...LOOT_POOL.common,...LOOT_POOL.rare,...LOOT_POOL.legendary].find(i=>i.key===h.itemKey && i.rarity===h.tier);
+      const txt = item ? lootRevealText(item,lang,h.tipIndex,h.statKey) : "…";
+      return `<div style="font-size:12px;padding:4px 0;">${h.fromQuest?"🎁 ":""}${txt}</div>`;
+    }).join("")}</div>`;
+  }
+  return html;
+}
+
+function renderPenalties(){
+  const lang=state.lang; const p=state.penalties||{active:[],history:[]};
+  let html=`<div class="card muted" style="font-size:12px;">${L(UI.penaltiesIntro,lang)}</div>`;
+  html+=`<button class="btn btn-outline btn-block" data-action="assign-random-penalty">🎲 ${L(UI.assignRandom,lang)}</button>`;
+  html+=`<div class="card" style="margin-top:10px;">
+    <input type="text" id="customPenaltyText" placeholder="${esc(L(UI.penaltyPlaceholder,lang))}" value="${esc(ui.drafts.customPenalty)}" style="margin-bottom:8px;"/>
+    <button class="btn btn-gold btn-block" data-action="add-custom-penalty">${L(UI.addPenalty,lang)}</button>
+  </div>`;
+  if((p.active||[]).length===0) html+=`<div class="muted" style="text-align:center;padding:14px 0;font-size:12px;">${L(UI.noPenalties,lang)}</div>`;
+  html+=(p.active||[]).map(pe=>`<div class="quest-note row"><div style="flex:1;font-size:13px;">${esc(pe.text)}</div><button class="btn btn-outline" style="font-size:11px;padding:5px 9px;" data-action="complete-penalty" data-id="${pe.id}">✓ ${L(UI.markDone,lang)}</button><button data-action="remove-penalty" data-id="${pe.id}" style="background:none;border:none;color:#5A5142;">✕</button></div>`).join("");
+  if((p.history||[]).length){
+    html+=`<div class="card"><div class="card-title">${L(UI.penaltyHistory,lang)}</div>${p.history.slice(0,10).map(h=>`<div class="row" style="font-size:12px;padding:4px 0;"><span style="flex:1;">${esc(h.text)}</span><span class="mono muted" style="font-size:10px;">${h.doneDate}</span></div>`).join("")}</div>`;
+  }
+  return html;
+}
+
+function renderLineChart(contribs,target){
+  const sorted=[...(contribs||[])].sort((a,b)=> new Date(a.date)-new Date(b.date));
+  if(sorted.length===0) return `<div class="muted" style="font-size:11px;">—</div>`;
+  let cum=0; const pts=sorted.map(c=>{ cum+=c.amount; return cum; });
+  const maxY=Math.max(target,...pts,1);
+  const minY=Math.min(0,...pts);
+  const range=Math.max(1,maxY-minY);
+  const w=260,h=80;
+  const yFor=v=> h-((v-minY)/range)*h;
+  const stepX = pts.length>1 ? w/(pts.length-1) : 0;
+  const coords = pts.map((v,i)=> `${i*stepX},${yFor(v)}`).join(" ");
+  const targetY = yFor(Math.min(target,maxY));
+  const dots = pts.map((v,i)=>`<circle cx="${i*stepX}" cy="${yFor(v)}" r="3" fill="var(--finance)"/>`).join("");
+  return `<svg viewBox="0 0 ${w} ${h+10}" width="100%" height="90">
+    ${target>0?`<line x1="0" y1="${targetY}" x2="${w}" y2="${targetY}" stroke="var(--gold)" stroke-dasharray="4,3" stroke-width="1"/>`:""}
+    ${pts.length>1?`<polyline points="${coords}" fill="none" stroke="var(--finance)" stroke-width="2"/>`:""}
+    ${dots}
+  </svg>`;
+}
+function renderFinance(){
+  const lang=state.lang; const f=state.finance||{target:0,currency:"₽",contributions:[]};
+  const saved=sumContrib(f.contributions);
+  const pct = f.target>0 ? Math.min(1,saved/f.target) : 0;
+  let html=`<div class="card"><div class="card-title">${L(UI.financeGoal,lang)}</div>
+    <div class="row" style="gap:8px;margin-bottom:8px;">
+      <input type="number" id="financeTargetInput" placeholder="${esc(L(UI.setTarget,lang))}" value="${f.target||""}" style="flex:1;"/>
+      <button class="btn btn-outline" data-action="set-finance-target">${L(UI.setTarget,lang)}</button>
+      ${f.target>0?`<button class="btn btn-danger btn-sm" data-action="clear-finance-target">🗑</button>`:""}
+    </div>
+    ${f.target>0 ? `<div class="row" style="justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>${L(UI.saved,lang)}: ${saved} ${f.currency} / ${f.target} ${f.currency}</span><span class="mono muted">${Math.round(pct*100)}%</span></div>
+    <div class="bar" style="height:10px;"><div class="bar-fill" style="width:${pct*100}%;background:var(--finance);"></div></div>` : `<div class="muted" style="font-size:12px;">${L(UI.noTarget,lang)}</div>`}
+  </div>`;
+  if(f.target>0){
+    html+=`<div class="card"><div class="card-title">${L(UI.contributions,lang)}</div>
+      ${renderLineChart(f.contributions,f.target)}
+      <div class="row" style="gap:8px;margin-top:10px;">
+        <input type="number" id="contributionAmount" placeholder="${esc(L(UI.contributionPlaceholder,lang))}" style="flex:1;"/>
+        <button class="btn btn-gold" data-action="add-contribution">${L(UI.addContribution,lang)}</button>
+      </div>
+      <div class="muted" style="font-size:10px;margin-top:2px;">${lang==="ru"?"Отрицательное число — списание из копилки":"Use a negative number to withdraw from savings"}</div>
+      ${(f.contributions||[]).slice(0,8).map(c=>`<div class="row" style="font-size:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);"><span style="flex:1;${c.amount<0?"color:var(--danger);":""}">${c.amount>0?"+":""}${c.amount} ${f.currency}</span><span class="mono muted" style="font-size:10px;">${new Date(c.date).toLocaleDateString(lang==="ru"?"ru-RU":"en-US")}</span><button data-action="delete-contribution" data-id="${c.id}" style="background:none;border:none;color:var(--muted);">✕</button></div>`).join("")}
+    </div>`;
+  }
+  return html;
+}
+
+function renderProgress(){
+  const lang=state.lang;
+  const hist=state.completionHistory||[];
+  const now=new Date();
+  const today=hist.filter(d=>new Date(d).toDateString()===now.toDateString()).length;
+  const month=hist.filter(d=>{ const dt=new Date(d); return dt.getFullYear()===now.getFullYear() && dt.getMonth()===now.getMonth(); }).length;
+  const year=hist.filter(d=>new Date(d).getFullYear()===now.getFullYear()).length;
+  const all=hist.length;
+  const days=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); return d; });
+  const counts=days.map(d=>hist.filter(h=>new Date(h).toDateString()===d.toDateString()).length);
+  const maxC=Math.max(1,...counts);
+  const bars=counts.map((c,i)=>{
+    const h=Math.round((c/maxC)*60);
+    const lbl=days[i].toLocaleDateString(lang==="ru"?"ru-RU":"en-US",{weekday:"short"});
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+      <div style="height:64px;display:flex;align-items:flex-end;"><div style="width:16px;height:${h}px;background:var(--gold);border-radius:4px;"></div></div>
+      <div class="mono muted" style="font-size:9px;">${lbl}</div><div class="mono" style="font-size:9px;">${c}</div>
+    </div>`;
+  }).join("");
+  let html=`<div class="grid2">
+    <div class="card" style="text-align:center;"><div class="mono gold" style="font-size:22px;">${today}</div><div class="muted" style="font-size:11px;">${L(UI.today,lang)}</div></div>
+    <div class="card" style="text-align:center;"><div class="mono gold" style="font-size:22px;">${month}</div><div class="muted" style="font-size:11px;">${L(UI.thisMonth,lang)}</div></div>
+    <div class="card" style="text-align:center;"><div class="mono gold" style="font-size:22px;">${year}</div><div class="muted" style="font-size:11px;">${L(UI.thisYear,lang)}</div></div>
+    <div class="card" style="text-align:center;"><div class="mono gold" style="font-size:22px;">${all}</div><div class="muted" style="font-size:11px;">${L(UI.allTime,lang)}</div></div>
+  </div>
+  <div class="card"><div class="card-title">${L(UI.last7,lang)}</div><div class="row" style="align-items:flex-end;">${bars}</div></div>`;
+  const goals=state.quests.filter(q=>q.term==="long");
+  if(goals.length){
+    html+=`<div class="card"><div class="card-title">${L(UI.goalsOverview,lang)}</div>
+      ${goals.map(g=>{ const meta=STAT_META[g.statKey]; const pct=g.progress/g.target; return `<div style="margin-bottom:8px;">
+        <div class="row" style="justify-content:space-between;font-size:12px;margin-bottom:3px;"><span>${questTitle(g,lang)}</span><span class="mono muted">${g.progress}/${g.target}</span></div>
+        <div class="bar"><div class="bar-fill" style="width:${pct*100}%;background:${meta.color};"></div></div>
+      </div>`; }).join("")}
+    </div>`;
+  }
+  return html;
+}
+
+function renderAchievements(){
+  const lang=state.lang;
+  return `<div class="grid2">${ACH_META.map(a=>{
+    const unlocked=state.achievements.find(x=>x.id===a.id); const t=a[lang];
+    return `<div class="achv ${unlocked?"unlocked":""}"><div class="emoji">${a.emoji}</div><div style="font-size:12px;font-weight:600;margin-top:4px;">${t.label}</div><div class="muted" style="font-size:10px;margin-top:2px;">${t.desc}</div></div>`;
+  }).join("")}</div>`;
+}
+
+function renderSync(){
+  const lang=state.lang;
+  return `<div class="card"><div class="card-title">${lang==="ru"?"Синхронизация между устройствами":"Sync across devices"}</div>
+    <div class="muted" style="font-size:11px;margin-bottom:10px;">${lang==="ru"?"Прогресс хранится только в этом браузере — настоящей автоматической синхронизации без сервера не бывает. Но можно перенести данные вручную: экспортируйте здесь, импортируйте на другом устройстве.":"Progress lives only in this browser — true automatic sync isn't possible without a server. But you can move it manually: export here, import on the other device."}</div>
+    <div class="row" style="gap:8px;margin-bottom:8px;">
+      <button class="btn btn-outline" style="flex:1;" data-action="export-file">📤 ${lang==="ru"?"Скачать файл":"Download file"}</button>
+      <button class="btn btn-outline" style="flex:1;" data-action="export-code">📋 ${lang==="ru"?"Скопировать код":"Copy code"}</button>
+    </div>
+    ${ui.syncCodeShown?`<textarea readonly style="width:100%;height:70px;background:var(--panelAlt);color:var(--text);border:1px solid var(--gold);border-radius:8px;font-size:10px;padding:6px;margin-bottom:8px;">${esc(ui.syncCodeShown)}</textarea>`:""}
+    <label class="btn btn-outline btn-block" style="display:block;text-align:center;margin-bottom:8px;cursor:pointer;">📥 ${lang==="ru"?"Загрузить файл":"Load file"}<input type="file" id="importFileInput" accept="application/json" style="display:none;"/></label>
+    <textarea id="importCodeInput" placeholder="${lang==="ru"?"…или вставьте код синхронизации сюда":"…or paste a sync code here"}" style="width:100%;height:60px;background:transparent;color:var(--text);border:1px solid var(--gold);border-radius:8px;font-size:11px;padding:6px;margin-bottom:8px;">${esc(ui.drafts.importCode)}</textarea>
+    <button class="btn btn-gold btn-block" data-action="import-code">${lang==="ru"?"Импортировать код":"Import code"}</button>
+    <div class="muted" style="font-size:10px;margin-top:6px;">${lang==="ru"?"⚠ Импорт полностью заменит текущий прогресс на этом устройстве.":"⚠ Importing fully replaces current progress on this device."}</div>
+  </div>`;
+}
+function renderConnections(){
+  const lang=state.lang;
+  let html=renderSync();
+  html+=`<div class="card muted" style="font-size:12px;">${L(UI.demoModeNote,lang)}</div>`;
+  html+=Object.entries(INTEGRATIONS_META).map(([key,m])=>{
+    const on=state.integrations[key];
+    return `<div class="card row" style="padding:10px 14px;">
+      <span style="font-size:20px;">${m.emoji}</span><span style="flex:1;font-size:13px;">${m.label}</span>
+      <button class="chip ${on?"active":""}" data-action="toggle-int" data-key="${key}">${on?L(UI.connectedWord,lang):L(UI.connect,lang)}</button>
+    </div>`;
+  }).join("");
+  html+=`<button class="btn btn-danger btn-block" style="margin-top:10px;" data-action="reset">${ui.resetArmed?L(UI.tapAgainReset,lang):L(UI.resetAll,lang)}</button>`;
+  return html;
+}
+
+function renderTabContent(){
+  switch(ui.tab){
+    case "overview": return renderOverview();
+    case "train": return renderTrain();
+    case "quests": return renderQuests();
+    case "log": return renderLog();
+    case "condition": return renderCondition();
+    case "bosses": return renderBosses();
+    case "loot": return renderLoot();
+    case "penalties": return renderPenalties();
+    case "finance": return renderFinance();
+    case "progress": return renderProgress();
+    case "achievements": return renderAchievements();
+    case "connections": return renderConnections();
+    default: return "";
+  }
+}
+
+function render(){
+  const lang=state.lang;
+  root.innerHTML = renderHeader() + renderTabs() +
+    (!storageWorks?`<div class="warn-banner">${L(UI.storageBlocked,lang)}</div>`:"") +
+    (ui.toast?`<div class="toast">${esc(ui.toast)}</div>`:"") +
+    `<div class="content">${renderTabContent()}</div>` +
+    (ui.levelUpCelebration?renderLevelUpOverlay():"");
+  if(ui.editingName){ const el=document.getElementById("nameInput"); if(el){ el.focus(); el.select(); } }
+  bindSliders();
+}
+function renderLevelUpOverlay(){
+  const lang=state.lang;
+  return `<div class="levelup-overlay" data-action="dismiss-levelup">
+    <div class="levelup-card">
+      <div class="levelup-burst">✨🎉✨</div>
+      <div class="levelup-title">${lang==="ru"?"НОВЫЙ УРОВЕНЬ!":"LEVEL UP!"}</div>
+      <div class="levelup-num">${ui.levelUpCelebration}</div>
+    </div>
+  </div>`;
+}
+function bindSliders(){
+  document.querySelectorAll("input[type=range],input[type=number]").forEach(inp=>{
+    if(!inp.dataset.exkey) return;
+    inp.addEventListener("input",()=>{
+      const key=inp.dataset.exkey, group=inp.dataset.group;
+      let minV,maxV,ex;
+      if(group==="quest"){
+        const qid=key.slice(2); const q=state.quests.find(x=>x.id===qid);
+        if(!q||!q.progressGoal) return;
+        minV=0; maxV=q.progressGoal.target;
+      } else {
+        const list = group==="health"?EX_HEALTH: group==="mind"?EX_MIND:EX_BREATH;
+        ex=list.find(e=>e.key===key);
+        minV=ex.min; maxV=ex.max;
+      }
+      let v=Number(inp.value);
+      if(isNaN(v)) return;
+      v=Math.max(minV,Math.min(maxV,v));
+      ui.exerciseDraft[key]=v;
+      const other = inp.type==="range" ? document.getElementById(`num_${key}`) : document.getElementById(`slider_${key}`);
+      if(other) other.value=v;
+      if(group==="quest"){
+        const qid=key.slice(2); const q=state.quests.find(x=>x.id===qid);
+        const lbl=document.getElementById(`sliderlabel_${key}`);
+        if(lbl) lbl.textContent = `${v}/${q.progressGoal.target} ${L(q.progressGoal.unit,state.lang)} · +${Math.round(q.xpReward*v/q.progressGoal.target)}xp`;
+      } else {
+        const tier=tierFor(key,v);
+        const parent=inp.closest(".slider-row");
+        const valEl=parent?parent.querySelector(".slider-val"):null;
+        if(valEl) valEl.textContent = `+${ex.xp(v)}xp${tier?` · ${L(tier,state.lang)}`:""}`;
+      }
+    });
+  });
+}
+
+/* ============ EVENTS ============ */
+document.addEventListener("click", e=>{
+  const btn=e.target.closest("[data-action]"); if(!btn) return;
+  const a=btn.dataset.action;
+  if(a==="tab"){
+    if(ui.breathTimer) stopBreathTimer();
+    if(ui.taskTimer) stopTaskTimer();
+    ui.tab=btn.dataset.tab; ui.addingQuest=false; ui.addingBoss=false; ui.testingStat=null; render();
+  }
+  else if(a==="dismiss-levelup"){ clearTimeout(levelUpTimer); ui.levelUpCelebration=null; render(); }
+  else if(a==="lang") toggleLang();
+  else if(a==="edit-name"){ ui.editingName=true; render(); }
+  else if(a==="toggle-quest") togglePeriodicQuest(btn.dataset.id);
+  else if(a==="save-progress") saveQuestProgress(btn.dataset.id);
+  else if(a==="remove-quest") removeQuest(btn.dataset.id);
+  else if(a==="goal-inc") incrementGoal(btn.dataset.id,1);
+  else if(a==="goal-dec") incrementGoal(btn.dataset.id,-1);
+  else if(a==="quest-filter"){ ui.questFilter=btn.dataset.term; render(); }
+  else if(a==="show-add-quest"){ ui.addingQuest=true; render(); }
+  else if(a==="cancel-quest"){ ui.addingQuest=false; ui.drafts.newQuestTitle=""; render(); }
+  else if(a==="nq-term"){ ui.newQuest.term=btn.dataset.term; render(); }
+  else if(a==="nq-stat"){
+    const k=btn.dataset.stat;
+    const idx=ui.newQuest.statKeys.indexOf(k);
+    if(idx>=0){ if(ui.newQuest.statKeys.length>1) ui.newQuest.statKeys.splice(idx,1); }
+    else ui.newQuest.statKeys.push(k);
+    render();
+  }
+  else if(a==="nq-effort"){ ui.newQuest.effort=btn.dataset.effort; render(); }
+  else if(a==="nq-quantify"){ ui.newQuest.quantify=!ui.newQuest.quantify; render(); }
+  else if(a==="submit-quest"){
+    const title=document.getElementById("newQuestTitle").value;
+    const target=document.getElementById("nqTarget") ? document.getElementById("nqTarget").value : 10;
+    const qTarget=document.getElementById("nqQTarget") ? document.getElementById("nqQTarget").value : "";
+    const qUnit=document.getElementById("nqQUnit") ? document.getElementById("nqQUnit").value : "";
+    addCustomQuest(title,ui.newQuest.term,ui.newQuest.statKeys,ui.newQuest.effort,target,ui.newQuest.quantify,qTarget,qUnit);
+  }
+  else if(a==="toggle-expand"){ const k=btn.dataset.exkey; ui.expandedEx[k]=!ui.expandedEx[k]; render(); }
+  else if(a==="toggle-test"){ const k=btn.dataset.stat; ui.testingStat=ui.testingStat===k?null:k; ui.testAnswers={}; render(); }
+  else if(a==="test-answer"){ ui.testAnswers[btn.dataset.q]=Number(btn.dataset.o); render(); }
+  else if(a==="submit-test") submitTest(btn.dataset.stat);
+  else if(a==="log-stat"){ ui.logStat=btn.dataset.stat; render(); }
+  else if(a==="log-effort"){ ui.logEffort=btn.dataset.effort; render(); }
+  else if(a==="submit-log"){ const t=document.getElementById("logText").value; submitLog(t,ui.logStat,ui.logEffort); }
+  else if(a==="log-exercise") logExercise(btn.dataset.exkey,btn.dataset.group);
+  else if(a==="delete-log") deleteLog(btn.dataset.id);
+  else if(a==="breath-start") startBreathTimer(btn.dataset.exkey);
+  else if(a==="breath-stop") stopBreathTimer();
+  else if(a==="task-start"){ const inp=document.getElementById(`taskMin_${btn.dataset.id}`); startTaskTimer(btn.dataset.id, inp?inp.value:10); }
+  else if(a==="task-stop") stopTaskTimer();
+  else if(a==="toggle-int") toggleIntegration(btn.dataset.key);
+  else if(a==="reset") resetProgress();
+  else if(a==="pick-status"){ const note=document.getElementById("conditionNote")?document.getElementById("conditionNote").value:state.condition.note; saveCondition(btn.dataset.status,note); }
+  else if(a==="save-condition"){ const note=document.getElementById("conditionNote").value; saveCondition(state.condition.status,note); }
+  else if(a==="show-add-boss"){ ui.addingBoss=true; render(); }
+  else if(a==="cancel-boss"){ ui.addingBoss=false; ui.drafts.customBossName=""; render(); }
+  else if(a==="boss-pick"){ ui.bossPick=btn.dataset.key; render(); }
+  else if(a==="boss-diff"){ ui.bossDiff=btn.dataset.key; render(); }
+  else if(a==="submit-boss"){ const nm=document.getElementById("customBossName"); addBoss(ui.bossPick, nm?nm.value:"", ui.bossDiff); }
+  else if(a==="boss-hit") dealBossDamage(btn.dataset.id);
+  else if(a==="remove-boss") removeBoss(btn.dataset.id);
+  else if(a==="loot-view"){ ui.lootView=btn.dataset.view; render(); }
+  else if(a==="open-chest") openChest(btn.dataset.tier);
+  else if(a==="equip-title") equipTitle(btn.dataset.title);
+  else if(a==="equip-avatar") equipAvatar(btn.dataset.avatar);
+  else if(a==="claim-reward") claimReward(btn.dataset.id, Number(btn.dataset.cost), btn.dataset.text);
+  else if(a==="remove-reward") removeCustomReward(btn.dataset.id);
+  else if(a==="add-reward"){ const t=document.getElementById("rewardText").value; const c=document.getElementById("rewardCost").value; addCustomReward(t,c); }
+  else if(a==="assign-random-penalty") assignRandomPenalty();
+  else if(a==="add-custom-penalty"){ const t=document.getElementById("customPenaltyText").value; addCustomPenalty(t); }
+  else if(a==="complete-penalty") completePenalty(btn.dataset.id);
+  else if(a==="remove-penalty") removePenalty(btn.dataset.id);
+  else if(a==="set-finance-target"){ const v=document.getElementById("financeTargetInput").value; setFinanceTarget(v); }
+  else if(a==="clear-finance-target") clearFinanceTarget();
+  else if(a==="add-contribution"){ const v=document.getElementById("contributionAmount").value; addContribution(v); }
+  else if(a==="delete-contribution") deleteContribution(btn.dataset.id);
+  else if(a==="export-file") exportStateFile();
+  else if(a==="export-code") exportSyncCode();
+  else if(a==="import-code"){ const t=document.getElementById("importCodeInput").value; importFromCode(t); }
+});
+document.addEventListener("keydown", e=>{
+  if(e.key==="Enter" && e.target.id==="nameInput") saveName(e.target.value);
+});
+document.addEventListener("blur", e=>{ if(e.target.id==="nameInput") saveName(e.target.value); }, true);
+document.addEventListener("input", e=>{
+  if(e.target.id==="newQuestTitle") ui.drafts.newQuestTitle=e.target.value;
+  else if(e.target.id==="logText") ui.drafts.logText=e.target.value;
+  else if(e.target.id==="customBossName") ui.drafts.customBossName=e.target.value;
+  else if(e.target.id==="customPenaltyText") ui.drafts.customPenalty=e.target.value;
+  else if(e.target.id==="rewardText") ui.drafts.rewardText=e.target.value;
+  else if(e.target.id==="rewardCost") ui.drafts.rewardCost=e.target.value;
+  else if(e.target.id==="nqQTarget") ui.drafts.nqQTarget=e.target.value;
+  else if(e.target.id==="nqQUnit") ui.drafts.nqQUnit=e.target.value;
+  else if(e.target.id==="importCodeInput") ui.drafts.importCode=e.target.value;
+});
+document.addEventListener("change", e=>{
+  if(e.target.id==="importFileInput"){
+    const file=e.target.files && e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{ importFromJson(String(reader.result)); };
+    reader.readAsText(file);
+  }
+});
+
+/* ============ INIT ============ */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+}
+render();
+</script>
+</body>
+</html>
